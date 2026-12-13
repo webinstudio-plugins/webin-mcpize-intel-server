@@ -1,5 +1,6 @@
 # Webin Studio Intelligence MCP Server (`webin-mcpize-intel-server`)
 
+[![MCPize](https://mcpize.com/badge/@webinstudio-plugins/webin-intelligence-security-suite)](https://mcpize.com/mcp/webin-intelligence-security-suite)
 [![CI](https://github.com/webinstudio-plugins/webin-mcpize-intel-server/actions/workflows/ci.yml/badge.svg)](https://github.com/webinstudio-plugins/webin-mcpize-intel-server/actions/workflows/ci.yml)
 [![MCP Protocol](https://img.shields.io/badge/MCP-Streamable%20HTTP%202025--11--25-blue)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -16,6 +17,18 @@ Published by **Webin Studio** (`웹인스튜디오`, Business Reg. `145-65-00656
 - **Autonomous AI agents:** Pay per tool call in **USDC on Base Mainnet (`eip155:8453`)** via the open **x402** protocol, settled straight to our EIP-55 payout wallet (`0xBCb931F98F736BDa1896644D34Be817CDDE63887`) with zero accounts or API keys.
 - **Zero Double-Charging:** Billing is enforced exclusively at the MCPize Gateway before forwarding `POST /mcp` (`tools/call`) to this server. All 19 tools execute directly inside Node 20+ using keyless local guardrails and public upstream APIs (`$0/mo` external key overhead).
 - **Try Free First:** `list_gateway_capabilities` and `webin_free_sample` are **FREE** (omitted from `pricing.tools` in `mcpize.yaml`) so anyone can inspect the full schema catalog and live dataset samples before spending a cent.
+
+---
+
+## Connect via MCPize
+
+Use this MCP server instantly with no local installation:
+
+```bash
+npx -y mcpize connect @webinstudio-plugins/webin-intelligence-security-suite --client claude
+```
+
+Or connect at: **https://mcpize.com/mcp/webin-intelligence-security-suite**
 
 ---
 
