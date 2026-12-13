@@ -709,13 +709,13 @@ const KNOWN_SOL_MINTS = {
   cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij: { symbol: 'cbBTC', name: 'Coinbase Wrapped BTC', isStable: false },
 };
 
-async function solanaRpcCall(endpoints, method, params = [], timeoutMs = 6500) {
+async function solanaRpcCall(endpoints, method, params = [], timeoutMs = 4500) {
   for (const endpoint of endpoints) {
     const res = await fetchJson(
       endpoint,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'User-Agent': WEBIN_UA },
+        headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
       },
       timeoutMs
@@ -736,14 +736,36 @@ export async function getSolanaWalletIntel({ address, wallet, query, limit = 10 
   const txLimit = Math.min(20, Math.max(1, Number(limit) || 10));
 
   return withEdgeCache(`sol-wallet:${addr}:${txLimit}`, 30, async () => {
-    const fastRpcs = ['https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
-    const indexedRpcs = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
+    const balRpcs = [
+      'https://solana-rpc.publicnode.com',
+      'https://solana-mainnet.gateway.tatum.io',
+      'https://solana.leorpc.com/?api_key=FREE',
+      'https://api.mainnet-beta.solana.com',
+    ];
+    const epochRpcs = [
+      'https://solana-mainnet.gateway.tatum.io',
+      'https://solana-rpc.publicnode.com',
+      'https://solana.leorpc.com/?api_key=FREE',
+      'https://api.mainnet-beta.solana.com',
+    ];
+    const sigsRpcs = [
+      'https://solana-rpc.publicnode.com',
+      'https://solana.leorpc.com/?api_key=FREE',
+      'https://solana-mainnet.gateway.tatum.io',
+      'https://api.mainnet-beta.solana.com',
+    ];
+    const splRpcs = [
+      'https://solana.leorpc.com/?api_key=FREE',
+      'https://api.mainnet-beta.solana.com',
+      'https://solana-rpc.publicnode.com',
+      'https://solana-mainnet.gateway.tatum.io',
+    ];
 
     const [balRes, epochRes, sigsRes, splRes] = await Promise.all([
-      solanaRpcCall(fastRpcs, 'getBalance', [addr]),
-      solanaRpcCall(fastRpcs, 'getEpochInfo', []),
-      solanaRpcCall(fastRpcs, 'getSignaturesForAddress', [addr, { limit: txLimit }]),
-      solanaRpcCall(indexedRpcs, 'getTokenAccountsByOwner', [
+      solanaRpcCall(balRpcs, 'getBalance', [addr]),
+      solanaRpcCall(epochRpcs, 'getEpochInfo', []),
+      solanaRpcCall(sigsRpcs, 'getSignaturesForAddress', [addr, { limit: txLimit }]),
+      solanaRpcCall(splRpcs, 'getTokenAccountsByOwner', [
         addr,
         { programId: SPL_TOKEN_PROGRAM_ID },
         { encoding: 'jsonParsed' },
@@ -1582,11 +1604,57 @@ export async function resolveEnsBasename({ name, address, query } = {}) {
 // ============================================================================
 const TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/;
 const EVM_TX_RPCS = {
-  base: { chainId: 8453, rpcs: ['https://base-rpc.publicnode.com', 'https://mainnet.base.org'] },
-  ethereum: { chainId: 1, rpcs: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com'] },
-  eth: { chainId: 1, rpcs: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com'] },
-  arbitrum: { chainId: 42161, rpcs: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc'] },
-  arb: { chainId: 42161, rpcs: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc'] },
+  base: {
+    chainId: 8453,
+    rpcs: [
+      'https://base-rpc.publicnode.com',
+      'https://base.drpc.org',
+      'https://base.meowrpc.com',
+      'https://base.public.blockpi.network/v1/rpc/public',
+      'https://base-pokt.nodies.app',
+      'https://mainnet.base.org',
+    ],
+  },
+  ethereum: {
+    chainId: 1,
+    rpcs: [
+      'https://ethereum-rpc.publicnode.com',
+      'https://eth.drpc.org',
+      'https://eth.meowrpc.com',
+      'https://ethereum.public.blockpi.network/v1/rpc/public',
+      'https://eth-pokt.nodies.app',
+    ],
+  },
+  eth: {
+    chainId: 1,
+    rpcs: [
+      'https://ethereum-rpc.publicnode.com',
+      'https://eth.drpc.org',
+      'https://eth.meowrpc.com',
+      'https://ethereum.public.blockpi.network/v1/rpc/public',
+      'https://eth-pokt.nodies.app',
+    ],
+  },
+  arbitrum: {
+    chainId: 42161,
+    rpcs: [
+      'https://arbitrum-one-rpc.publicnode.com',
+      'https://arbitrum.drpc.org',
+      'https://arb1.arbitrum.io/rpc',
+      'https://arbitrum.meowrpc.com',
+      'https://arb-pokt.nodies.app',
+    ],
+  },
+  arb: {
+    chainId: 42161,
+    rpcs: [
+      'https://arbitrum-one-rpc.publicnode.com',
+      'https://arbitrum.drpc.org',
+      'https://arb1.arbitrum.io/rpc',
+      'https://arbitrum.meowrpc.com',
+      'https://arb-pokt.nodies.app',
+    ],
+  },
 };
 
 const BUILTIN_4BYTE_SELECTORS = {

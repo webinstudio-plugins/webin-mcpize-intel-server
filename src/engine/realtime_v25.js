@@ -511,21 +511,40 @@ const EVM_RPC_CONFIG = {
     name: 'Base',
     chainId: 8453,
     nativeSymbol: 'ETH',
-    rpcs: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
+    rpcs: [
+      'https://base-rpc.publicnode.com',
+      'https://base.drpc.org',
+      'https://base.meowrpc.com',
+      'https://base.public.blockpi.network/v1/rpc/public',
+      'https://base-pokt.nodies.app',
+      'https://mainnet.base.org',
+    ],
     usdcContract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
   },
   ethereum: {
     name: 'Ethereum',
     chainId: 1,
     nativeSymbol: 'ETH',
-    rpcs: ['https://ethereum-rpc.publicnode.com'],
+    rpcs: [
+      'https://ethereum-rpc.publicnode.com',
+      'https://eth.drpc.org',
+      'https://eth.meowrpc.com',
+      'https://ethereum.public.blockpi.network/v1/rpc/public',
+      'https://eth-pokt.nodies.app',
+    ],
     usdcContract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
   },
   arbitrum: {
     name: 'Arbitrum One',
     chainId: 42161,
     nativeSymbol: 'ETH',
-    rpcs: ['https://arbitrum-one-rpc.publicnode.com'],
+    rpcs: [
+      'https://arbitrum-one-rpc.publicnode.com',
+      'https://arbitrum.drpc.org',
+      'https://arb1.arbitrum.io/rpc',
+      'https://arbitrum.meowrpc.com',
+      'https://arb-pokt.nodies.app',
+    ],
     usdcContract: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
   },
 };
@@ -567,14 +586,48 @@ async function querySingleEvmChain(chainKey, address) {
   let rpcRes = null;
   for (const rpcUrl of cfg.rpcs) {
     rpcUsed = rpcUrl;
-    const res = await fetchJson(rpcUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(calls),
-    });
+    const res = await fetchJson(
+      rpcUrl,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
+        body: JSON.stringify(calls),
+      },
+      3800
+    );
     if (res.ok && Array.isArray(res.data)) {
-      rpcRes = res.data;
-      break;
+      const hasBlock = res.data.some((item) => item && item.id === 1 && typeof item.result === 'string' && item.result.startsWith('0x'));
+      if (hasBlock) {
+        rpcRes = res.data;
+        break;
+      }
+    }
+  }
+
+  if (!rpcRes) {
+    for (const rpcUrl of cfg.rpcs.slice(0, 3)) {
+      const singleResults = await Promise.all(
+        calls.map((c) =>
+          fetchJson(
+            rpcUrl,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
+              body: JSON.stringify(c),
+            },
+            3500
+          )
+        )
+      );
+      const unwrapped = singleResults
+        .filter((r) => r.ok && r.data && typeof r.data === 'object' && r.data.result !== undefined)
+        .map((r) => r.data);
+      const hasBlock = unwrapped.some((item) => item.id === 1 && typeof item.result === 'string' && item.result.startsWith('0x'));
+      if (hasBlock) {
+        rpcUsed = rpcUrl;
+        rpcRes = unwrapped;
+        break;
+      }
     }
   }
 
