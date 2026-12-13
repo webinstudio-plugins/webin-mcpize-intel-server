@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.webinstudio-plugins/webin-mcpize-intel-server",
+  "title": "Webin AI Security, DeFi & Web Intel MCP Suite (MCPize)",
+  "description": "19 keyless AI security, DeFi, OSV & web MCP tools (Free 50/mo, $9/mo Stripe or Base USDC x402).",
+  "repository": {
+    "url": "https://github.com/webinstudio-plugins/webin-mcpize-intel-server",
+    "source": "github"
+  },
+  "version": "2.6.1",
+  "websiteUrl": "https://mcpize.com/mcp/webin-intelligence-security-suite",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://webin-intelligence-security-suite.mcpize.run/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional Bearer token from MCPize (Free 50 req/mo or $9/mo Pro via Stripe). Agents can also pay per call with Base Mainnet USDC via x402.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
