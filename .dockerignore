@@ -1,0 +1,11 @@
+node_modules
+dist
+test
+.git
+.github
+.mcpize
+.vscode
+.env
+.env.*
+*.log
+.DS_Store

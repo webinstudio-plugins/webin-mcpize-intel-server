@@ -1,0 +1,44 @@
+{
+  "name": "webin-mcpize-intel-server",
+  "version": "2.6.0",
+  "description": "Webin Studio Dual-Rail Paid MCP Intelligence Server for MCPize (19 keyless AI security, DeFi/onchain, web extraction, OSV, and B2B intelligence tools)",
+  "type": "module",
+  "main": "dist/index.js",
+  "author": "Webin Studio <support@webinstudio.co.kr>",
+  "homepage": "https://webinstudio-plugins.github.io/webin-studio-products/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webinstudio-plugins/webin-mcpize-intel-server.git"
+  },
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcpize",
+    "model-context-protocol",
+    "x402",
+    "base",
+    "usdc",
+    "ai-security",
+    "prompt-injection",
+    "defi",
+    "osv",
+    "webin-studio"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "npm run build && node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/server.test.mjs"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
