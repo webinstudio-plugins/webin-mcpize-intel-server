@@ -1,75 +1,17 @@
+# MCPize Configuration
+# Docs: https://mcpize.com/docs/mcpize-yaml
+
 version: 1
-name: webin-mcpize-intel-server
-description: "19 keyless AI security guardrails, DeFi/onchain analytics, web extraction, OSV vulnerability, and B2B intelligence MCP tools by Webin Studio."
+
+name: "Webin Intelligence & Security MCP Suite"
+slug: "webin-intelligence-security-suite"
+
 runtime: typescript
-entry: src/index.ts
 
 build:
-  install: npm ci
-  command: npm run build
+  install: "npm ci"
+  command: "npm run build"
 
-startCommand:
+start:
   type: http
-  command: node dist/index.js
-
-# Dual-rail monetization on MCPize:
-# - Human developers & teams subscribe via Stripe Credit Cards in MCPize Marketplace (80% revshare)
-# - Autonomous agents pay per call via x402 Base Mainnet USDC settled directly to our wallet below
-# Note: Free discovery/preview tools (`list_gateway_capabilities`, `webin_free_sample`) are omitted here so users can test free first.
-pricing:
-  protocol: x402
-  network: base
-  recipient: "0xBCb931F98F736BDa1896644D34Be817CDDE63887"
-  asset: usdc
-  tools:
-    - name: prompt_injection_unicode_firewall
-      price: "0.01"
-      description: "Scan prompts, AGENTS.md, and tool outputs for Unicode Tag Block smuggling, BiDi Trojan Source, and prompt injection (<1ms CPU)."
-    - name: url_phishing_ssrf_safety_check
-      price: "0.01"
-      description: "Zero-network static URL safety audit for SSRF private/metadata IPs, IP obfuscation, IDN homographs, dangerous schemes, and phishing."
-    - name: llm_json_repair_and_validate
-      price: "0.01"
-      description: "Deterministically extract, repair broken LLM JSON outputs (fences, comments, trailing commas, Python literals), and validate required keys."
-    - name: pii_secret_redactor
-      price: "0.01"
-      description: "Detect and redact 38+ API keys/secrets, PEM keys, JWTs, Luhn credit cards, emails, phones, US SSNs, and Korean RRNs (<1ms CPU)."
-    - name: sql_and_jwt_security_guard
-      price: "0.01"
-      description: "Dual-mode security guard: Text-to-SQL read-only safety linter (mode=sql) and offline JWT vulnerability auditor (mode=jwt)."
-    - name: mcp_and_regex_security_audit
-      price: "0.01"
-      description: "3-mode static auditor: MCP config/AGENTS.md security and token cost, Regex ReDoS AST analysis, and dependency manifest audit."
-    - name: url_to_clean_markdown
-      price: "0.01"
-      description: "SSRF-safe webpage fetch converting public URLs into clean agent-ready Markdown with metadata, JSON-LD count, and deduplicated links."
-    - name: domain_dns_email_security_audit
-      price: "0.01"
-      description: "Live Cloudflare DoH DNS (MX/SPF/DMARC/CAA/DNSSEC) and HTTPS security header audit with deterministic 0-100 score and remediations."
-    - name: github_repo_due_diligence
-      price: "0.01"
-      description: "Fast live GitHub repository due diligence: stars, forks, license, latest release, activity health signals, and supply-chain notes."
-    - name: package_osv_risk_brief
-      price: "0.01"
-      description: "Live Google OSV.dev CVE/GHSA vulnerability lookup and npm/PyPI registry audit with severity breakdown and minimum safe fixed version."
-    - name: realtime_market_onchain_intel
-      price: "0.01"
-      description: "5-mode real-time crypto/onchain router: token honeypot risk, Base/ETH/Arbitrum gas and wallets, perp funding arb, crypto news, and FX/stablecoins."
-    - name: live_web_verify_and_lookup
-      price: "0.01"
-      description: "4-mode live lookup router: email deliverability (MX/SPF/DMARC), Open-Meteo/NWS weather alerts, authoritative IANA RDAP WHOIS, and SEC/OFAC screening."
-    - name: webin_defi_prediction_intel
-      price: "0.01"
-      description: "5-mode DeFi/prediction/onchain router: Polymarket/Kalshi/Manifold consensus odds, DefiLlama yields and TVL, Solana RPC wallet, ENS/Basename, and EVM tx decoder."
-    - name: webin_research_osv_infra_intel
-      price: "0.01"
-      description: "5-mode web/security/infra router: batch URL extraction (1-5 URLs), HN/arXiv/Wikipedia meta-search, Google OSV CVE lookup, IP/ASN threat intel, and GitHub releases."
-    - name: ai_model_mcp_security_intel
-      price: "0.02"
-      description: "Macro AI model intelligence: 450+ OpenRouter LLM $/1M token prices, Official MCP Registry telemetry, HuggingFace trending models, and ecosystem OSV advisories."
-    - name: saas_pricing_changelog_monitor
-      price: "0.03"
-      description: "Extract structured SaaS pricing tiers, monthly/annual unit prices, feature matrices, recent changelogs, and SHA-256 drift diffs from public URLs."
-    - name: kr_corporate_public_signals
-      price: "0.04"
-      description: "Bilingual (EN/KO) South Korea KRX/KOSCOM disclosures, 4-year financials, valuation ratios, 2,700+ KRX listed-company search, and KOSPI/KOSDAQ/OpenDART signals."
+  command: "node dist/index.js"
