@@ -3,10 +3,10 @@ import {
   validateGithubRepoSlug,
   validatePublicHttpUrl,
 } from './utilities.js';
-import { withTtlCache } from './ttl_cache.js';
 
-const WEBIN_UA = 'WebinStudio-MCPize-Intel/2.6.0 (+https://webinstudio-plugins.github.io/webin-studio-products/; support@webinstudio.co.kr)';
+const WEBIN_UA = 'WebinStudio-x402-Gateway/2.7.0 (+https://webinstudio-plugins.github.io/webin-studio-products/; support@webinstudio.co.kr)';
 const DEFAULT_TIMEOUT_MS = 7500;
+const EDGE_CACHE_ORIGIN = 'https://cache.webinstudio.internal/v26/';
 
 class InputValidationError extends Error {
   constructor(message, code = 'INVALID_INPUT') {
@@ -18,7 +18,38 @@ class InputValidationError extends Error {
 }
 
 async function withEdgeCache(cacheKey, ttlSeconds, computeFn) {
-  return withTtlCache(`v26:${cacheKey}`, ttlSeconds, computeFn);
+  const edgeCache = typeof caches !== 'undefined' && caches?.default ? caches.default : null;
+  const reqUrl = `${EDGE_CACHE_ORIGIN}${encodeURIComponent(cacheKey)}`;
+  if (edgeCache && ttlSeconds > 0) {
+    try {
+      const hit = await edgeCache.match(reqUrl);
+      if (hit) {
+        const data = await hit.json();
+        return { ...data, edgeCached: true };
+      }
+    } catch {
+      // ignore edge cache read errors
+    }
+  }
+
+  const result = await computeFn();
+  if (edgeCache && ttlSeconds > 0 && result && result.ok) {
+    try {
+      await edgeCache.put(
+        reqUrl,
+        new Response(JSON.stringify(result), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': `public, max-age=${ttlSeconds}`,
+          },
+        })
+      );
+    } catch {
+      // ignore edge cache write errors
+    }
+  }
+  return result;
 }
 
 async function fetchJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
@@ -288,6 +319,228 @@ function parseKalshiYesProb(market) {
   return null;
 }
 
+const ARB_STOPWORDS = new Set([
+  'will', 'the', 'a', 'an', 'in', 'on', 'of', 'to', 'by', 'for', 'be', 'is', 'are', 'at', 'or', 'and',
+  'before', 'after', 'end', 'price', 'yes', 'no', 'market', 'than', 'from', 'with', 'this', 'that',
+  'its', 'their', 'what', 'when', 'how', 'does', 'do', 'has', 'have', 'any', 'into', 'during', 'month',
+  'year', 'day', 'close', 'trading', 'trade', 'usd', 'dollars', 'dollar',
+]);
+
+const ARB_SYNONYMS = {
+  btc: 'bitcoin',
+  xbt: 'bitcoin',
+  eth: 'ethereum',
+  ether: 'ethereum',
+  sol: 'solana',
+  xrp: 'ripple',
+  doge: 'dogecoin',
+  fomc: 'fed',
+  powell: 'fed',
+  sp500: 'sp500',
+  spx: 'sp500',
+  usa: 'usa',
+  us: 'usa',
+  potus: 'president',
+  presidency: 'president',
+  presidential: 'president',
+  cuts: 'cut',
+  cutting: 'cut',
+  hikes: 'hike',
+  rates: 'rate',
+  recessions: 'recession',
+  elections: 'election',
+  wins: 'win',
+  winning: 'win',
+  approves: 'approve',
+  approved: 'approve',
+  approval: 'approve',
+};
+
+const ARB_UP_WORDS = new Set(['above', 'over', 'exceed', 'exceeds', 'reach', 'reaches', 'hit', 'hits', 'surpass', 'surpasses', 'higher', 'more', 'atleast']);
+const ARB_DOWN_WORDS = new Set(['below', 'under', 'drop', 'drops', 'fall', 'falls', 'lower', 'less', 'beneath', 'crash']);
+const ARB_NEGATION_RE = /\b(not|never|won't|wont|fail|fails|without|no\s+longer)\b/i;
+const REAL_MONEY_VENUES = new Set(['polymarket', 'kalshi']);
+
+function normalizeMarketFingerprint(title) {
+  const raw = String(title || '').toLowerCase();
+  const normalizedMulti = raw
+    .replace(/\bs\s*&\s*p\s*500\b/g, 'sp500')
+    .replace(/\bfederal\s+reserve\b/g, 'fed')
+    .replace(/\bunited\s+states\b/g, 'usa')
+    .replace(/\bat\s+least\b/g, 'atleast')
+    .replace(/(\d),(\d{3})/g, '$1$2')
+    .replace(/(\d),(\d{3})/g, '$1$2');
+
+  const years = new Set();
+  for (const m of normalizedMulti.matchAll(/\b(202[4-9]|203\d)\b/g)) {
+    years.add(m[1]);
+  }
+
+  const thresholds = new Set();
+  // Match currency / magnitude numbers like $100k, 100k, $100000, 3.5%, 25bps, 1.5m
+  for (const m of normalizedMulti.matchAll(/(?:\$\s*)?(\d+(?:\.\d+)?)\s*(k|m|b|%|bps)?\b/g)) {
+    const num = Number(m[1]);
+    const suffix = (m[2] || '').toLowerCase();
+    if (!Number.isFinite(num)) continue;
+    // Skip plain 4-digit years (handled in years set)
+    if (!suffix && num >= 2024 && num <= 2039 && Number.isInteger(num)) continue;
+    if (suffix === 'k') thresholds.add(`num:${Math.round(num * 1000)}`);
+    else if (suffix === 'm') thresholds.add(`num:${Math.round(num * 1000000)}`);
+    else if (suffix === 'b') thresholds.add(`num:${Math.round(num * 1000000000)}`);
+    else if (suffix === '%') thresholds.add(`pct:${roundNum(num, 3)}`);
+    else if (suffix === 'bps') thresholds.add(`bps:${Math.round(num)}`);
+    else if (num >= 10 || m[0].includes('$')) thresholds.add(`num:${roundNum(num, 4)}`);
+  }
+
+  let direction = null;
+  const words = normalizedMulti.split(/[^a-z0-9]+/).filter(Boolean);
+  const tokens = new Set();
+  for (const w of words) {
+    if (ARB_UP_WORDS.has(w)) {
+      if (direction === 'DOWN') direction = 'MIXED';
+      else direction = 'UP';
+      continue;
+    }
+    if (ARB_DOWN_WORDS.has(w)) {
+      if (direction === 'UP') direction = 'MIXED';
+      else direction = 'DOWN';
+      continue;
+    }
+    if (years.has(w)) continue;
+    // Skip raw numeric tokens already normalized into thresholds
+    if (/^\d+(?:k|m|b|bps)?$/.test(w)) continue;
+    const mapped = ARB_SYNONYMS[w] || w;
+    if (mapped.length < 2 || ARB_STOPWORDS.has(mapped)) continue;
+    tokens.add(mapped);
+  }
+
+  return {
+    tokens,
+    years,
+    thresholds,
+    direction,
+    negated: ARB_NEGATION_RE.test(raw),
+  };
+}
+
+export function detectPredictionArbitrageOpportunities(
+  markets = [],
+  { minSimilarity = 0.45, minSpreadBps = 50, maxOpportunities = 10 } = {}
+) {
+  const valid = (Array.isArray(markets) ? markets : []).filter(
+    (m) => m && m.venue && m.title && Number.isFinite(m.yesProbability) && m.yesProbability > 0 && m.yesProbability < 1
+  );
+  if (valid.length < 2) return [];
+
+  const fps = valid.map((m) => normalizeMarketFingerprint(m.title));
+  const opportunities = [];
+  const seenPairs = new Set();
+
+  for (let i = 0; i < valid.length; i += 1) {
+    for (let j = i + 1; j < valid.length; j += 1) {
+      const a = valid[i];
+      const b = valid[j];
+      if (a.venue === b.venue) continue;
+
+      const fpA = fps[i];
+      const fpB = fps[j];
+
+      // Strict anti-false-positive guards
+      if (fpA.negated !== fpB.negated) continue;
+      if (
+        (fpA.direction === 'UP' && fpB.direction === 'DOWN') ||
+        (fpA.direction === 'DOWN' && fpB.direction === 'UP')
+      ) {
+        continue;
+      }
+
+      const sharedYears = [...fpA.years].filter((y) => fpB.years.has(y));
+      if (fpA.years.size > 0 && fpB.years.size > 0 && sharedYears.length === 0) continue;
+
+      const sharedThresholds = [...fpA.thresholds].filter((t) => fpB.thresholds.has(t));
+      if (fpA.thresholds.size > 0 && fpB.thresholds.size > 0 && sharedThresholds.length === 0) continue;
+
+      const sharedEntities = [...fpA.tokens].filter((t) => fpB.tokens.has(t));
+      if (sharedEntities.length === 0) continue;
+      if (sharedEntities.length < 2 && sharedThresholds.length === 0 && sharedYears.length === 0) continue;
+
+      const unionSize = new Set([...fpA.tokens, ...fpB.tokens]).size;
+      const minSetSize = Math.max(1, Math.min(fpA.tokens.size, fpB.tokens.size));
+      const jaccard = unionSize > 0 ? sharedEntities.length / unionSize : 0;
+      const overlap = sharedEntities.length / minSetSize;
+
+      let similarity = 0.5 * jaccard + 0.5 * overlap;
+      if (sharedThresholds.length > 0) similarity += 0.15;
+      if (sharedYears.length > 0) similarity += 0.10;
+      if (fpA.direction && fpA.direction === fpB.direction && fpA.direction !== 'MIXED') similarity += 0.05;
+      similarity = Math.min(1, similarity);
+
+      if (similarity < minSimilarity) continue;
+
+      const spreadProb = Math.abs(a.yesProbability - b.yesProbability);
+      const spreadBps = Math.round(spreadProb * 10000);
+      if (spreadBps < minSpreadBps) continue;
+
+      const buyYes = a.yesProbability <= b.yesProbability ? a : b;
+      const buyNo = a.yesProbability <= b.yesProbability ? b : a;
+      const pairKey = `${buyYes.venue}:${buyYes.id}__${buyNo.venue}:${buyNo.id}`;
+      if (seenPairs.has(pairKey)) continue;
+      seenPairs.add(pairKey);
+
+      const buyYesPrice = roundNum(buyYes.yesProbability, 4);
+      const buyNoPrice = roundNum(1 - buyNo.yesProbability, 4);
+      const impliedCombinedCost = roundNum(buyYesPrice + buyNoPrice, 4);
+      const grossEdgeRatio = impliedCombinedCost > 0 ? spreadProb / impliedCombinedCost : 0;
+      const isRealMoneyPair = REAL_MONEY_VENUES.has(buyYes.venue) && REAL_MONEY_VENUES.has(buyNo.venue);
+
+      opportunities.push({
+        pairId: pairKey,
+        executionGrade: isRealMoneyPair ? 'REAL_MONEY_PAIR' : 'CROSS_VENUE_SIGNAL',
+        matchConfidence: roundNum(similarity, 3),
+        sharedEntities,
+        sharedYears,
+        sharedThresholds,
+        buyYesOn: buyYes.venue,
+        buyNoOn: buyNo.venue,
+        buyYesPrice,
+        buyNoPrice,
+        impliedCombinedCost,
+        spreadPct: roundNum(spreadProb * 100, 2),
+        spreadBps,
+        grossEdgePct: roundNum(grossEdgeRatio * 100, 2),
+        grossEdgeBps: Math.round(grossEdgeRatio * 10000),
+        buyYesMarket: {
+          venue: buyYes.venue,
+          id: buyYes.id,
+          title: buyYes.title,
+          yesProbability: buyYes.yesProbability,
+          liquidityUsd: buyYes.liquidityUsd ?? 0,
+          url: buyYes.url,
+        },
+        buyNoMarket: {
+          venue: buyNo.venue,
+          id: buyNo.id,
+          title: buyNo.title,
+          yesProbability: buyNo.yesProbability,
+          noProbability: buyNoPrice,
+          liquidityUsd: buyNo.liquidityUsd ?? 0,
+          url: buyNo.url,
+        },
+      });
+    }
+  }
+
+  opportunities.sort((x, y) => {
+    const gradeRankX = x.executionGrade === 'REAL_MONEY_PAIR' ? 1 : 0;
+    const gradeRankY = y.executionGrade === 'REAL_MONEY_PAIR' ? 1 : 0;
+    if (gradeRankY !== gradeRankX) return gradeRankY - gradeRankX;
+    if (y.spreadBps !== x.spreadBps) return y.spreadBps - x.spreadBps;
+    return y.matchConfidence - x.matchConfidence;
+  });
+
+  return opportunities.slice(0, maxOpportunities);
+}
+
 export async function getPredictionMarketOdds({ query, q, limit = 10 } = {}) {
   const started = Date.now();
   const cleanQuery = String(query ?? q ?? '').trim();
@@ -495,6 +748,13 @@ export async function getPredictionMarketOdds({ query, q, limit = 10 } = {}) {
     }
 
     const venuesWithMatches = [...new Set(topMarkets.map((m) => m.venue))];
+    const arbitrageOpportunities = detectPredictionArbitrageOpportunities(normalizedMarkets, {
+      minSimilarity: 0.45,
+      minSpreadBps: 50,
+      maxOpportunities: 10,
+    });
+    const bestArb = arbitrageOpportunities[0] || null;
+    const realMoneyPairCount = arbitrageOpportunities.filter((o) => o.executionGrade === 'REAL_MONEY_PAIR').length;
 
     return {
       ok: true,
@@ -514,6 +774,23 @@ export async function getPredictionMarketOdds({ query, q, limit = 10 } = {}) {
         spreadPct: minProb !== null && maxProb !== null ? roundNum((maxProb - minProb) * 100, 2) : null,
         venuesWithMatches,
       },
+      arbitrageSummary: {
+        opportunityCount: arbitrageOpportunities.length,
+        realMoneyPairCount,
+        bestSpreadBps: bestArb ? bestArb.spreadBps : 0,
+        bestSpreadPct: bestArb ? bestArb.spreadPct : 0,
+        bestGrossEdgeBps: bestArb ? bestArb.grossEdgeBps : 0,
+        bestPair: bestArb
+          ? {
+              buyYesOn: bestArb.buyYesOn,
+              buyNoOn: bestArb.buyNoOn,
+              spreadBps: bestArb.spreadBps,
+              grossEdgePct: bestArb.grossEdgePct,
+              executionGrade: bestArb.executionGrade,
+            }
+          : null,
+      },
+      arbitrageOpportunities,
       markets: topMarkets,
       sources: {
         polymarket: { ok: polyRes.ok, status: polyRes.status },
@@ -736,6 +1013,7 @@ export async function getSolanaWalletIntel({ address, wallet, query, limit = 10 
   const txLimit = Math.min(20, Math.max(1, Number(limit) || 10));
 
   return withEdgeCache(`sol-wallet:${addr}:${txLimit}`, 30, async () => {
+    // Rotate primary endpoint per RPC method to avoid burst 429s on free public Solana RPC pools
     const balRpcs = [
       'https://solana-rpc.publicnode.com',
       'https://solana-mainnet.gateway.tatum.io',
