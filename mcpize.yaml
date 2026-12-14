@@ -1,6 +1,6 @@
 version: 1
 name: webin-mcpize-intel-server
-description: "19 keyless AI security guardrails, DeFi/onchain analytics, web extraction, OSV vulnerability, and B2B intelligence MCP tools by Webin Studio."
+description: "21 keyless AI security guardrails, atomic LLM firewall, structured web JSON extraction, DeFi/onchain analytics, OSV vulnerability, and B2B intelligence MCP tools by Webin Studio."
 runtime: typescript
 entry: src/index.ts
 
@@ -13,7 +13,7 @@ startCommand:
   command: node dist/index.js
 
 # Dual-rail monetization on MCPize:
-# - Human developers & teams subscribe via Stripe Credit Cards in MCPize Marketplace (80% revshare)
+# - Human developers & teams subscribe via Stripe Credit Cards in MCPize Marketplace (Free $0 / Pro $9 / Team $29 / Scale $79, 80% revshare)
 # - Autonomous agents pay per call via x402 Base Mainnet USDC settled directly to our wallet below
 # Note: Free discovery/preview tools (`list_gateway_capabilities`, `webin_free_sample`) are omitted here so users can test free first.
 pricing:
@@ -22,6 +22,12 @@ pricing:
   recipient: "0xBCb931F98F736BDa1896644D34Be817CDDE63887"
   asset: usdc
   tools:
+    - name: webin_llm_guardrail_batch
+      price: "0.01"
+      description: "Atomic <2ms LLM guardrail firewall: prompt injection, Unicode Tag Block smuggling decoder, 38+ secrets/PII redactor, inline URL SSRF check, and SQL read-only lint in one call."
+    - name: webin_structured_web_extract
+      price: "0.01"
+      description: "SSRF-guarded schema-driven webpage JSON extractor returning typed HTML tables, prices, JSON-LD, OpenGraph, emails/social contacts, semantic/CSS fields, and clean Markdown."
     - name: prompt_injection_unicode_firewall
       price: "0.01"
       description: "Scan prompts, AGENTS.md, and tool outputs for Unicode Tag Block smuggling, BiDi Trojan Source, and prompt injection (<1ms CPU)."

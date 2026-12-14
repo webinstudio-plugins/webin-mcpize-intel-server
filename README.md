@@ -1,32 +1,52 @@
-# Webin Studio Intelligence MCP Server (`webin-mcpize-intel-server`)
+# Webin Studio Intelligence MCP Server (`webin-mcpize-intel-server` v2.8.0)
 
 [![CI](https://github.com/webinstudio-plugins/webin-mcpize-intel-server/actions/workflows/ci.yml/badge.svg)](https://github.com/webinstudio-plugins/webin-mcpize-intel-server/actions/workflows/ci.yml)
 [![MCP Protocol](https://img.shields.io/badge/MCP-Streamable%20HTTP%202025--11--25-blue)](https://modelcontextprotocol.io/)
+[![Version](https://img.shields.io/badge/version-2.8.0-emerald)](server.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**19 Grade-A, zero-API-key MCP tools** (2 free + 17 paid) powering **39 real-time intelligence, AI security guardrail, DeFi/onchain, web extraction, OSV vulnerability, and B2B market research capabilities** — built for **MCPize** dual-rail monetization (Stripe subscriptions + Base Mainnet USDC `x402` per-call payments) on Google Cloud Run.
+**21 Grade-A, zero-API-key MCP tools** (2 free + 19 paid) powering **41 real-time intelligence, atomic `<2ms` LLM guardrail, schema-driven structured web extraction, DeFi/onchain, OSV vulnerability, and B2B market research capabilities** — 100% parity with our Cloudflare Workers `v2.8.0` x402 Gateway, built for **MCPize** dual-rail monetization on Google Cloud Run.
 
 Published by **Webin Studio** (`웹인스튜디오`, Business Reg. `145-65-00656`).
 
 ---
 
-## Why Dual-Rail on MCPize?
+## Multi-Rail Pricing & Starter Kits (`v2.8.0`)
 
-- **Human developers & teams (Claude Desktop, Cursor, VS Code, Windsurf):** Subscribe with a credit card via **Stripe** on MCPize Marketplace.
-- **Autonomous AI agents:** Pay per tool call in **USDC on Base Mainnet (`eip155:8453`)** via the open **x402** protocol, settled straight to our EIP-55 payout wallet (`0xBCb931F98F736BDa1896644D34Be817CDDE63887`) with zero accounts or API keys.
-- **Zero Double-Charging:** Billing is enforced exclusively at the MCPize Gateway before forwarding `POST /mcp` (`tools/call`) to this server. All 19 tools execute directly inside Node 20+ using keyless local guardrails and public upstream APIs (`$0/mo` external key overhead).
-- **Try Free First:** `list_gateway_capabilities` and `webin_free_sample` are **FREE** (omitted from `pricing.tools` in `mcpize.yaml`) so anyone can inspect the full schema catalog and live dataset samples before spending a cent.
+| Rail | Plans / Pricing | Ideal For | Link |
+| :--- | :--- | :--- | :--- |
+| **MCPize Stripe Subscriptions** | **Free `$0`** (`50 req/mo`) · **Pro `$9/mo`** · **Team `$29/mo`** · **Scale `$79/mo`** | Claude Desktop, Cursor, VS Code, Windsurf & team seats | [MCPize Storefront](https://mcpize.com/mcp/webin-intelligence-security-suite) |
+| **Base Mainnet USDC (`x402`)** | **`$0.01–$0.04` USDC/call** on Base (`eip155:8453`), zero accounts or keys | Autonomous AI agents paying per call (`0xBCb931F98F736BDa1896644D34Be817CDDE63887`) | [x402 Gateway](https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/) |
+| **Polar `$19/mo` REST Pro API Key** | **`$19/mo`** flat card subscription (`X-Webin-Api-Key: WEBIN_API_...`) across all 41 REST APIs | Backend microservices, CI pipelines & high-throughput REST callers | [Polar Pro Checkout](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) |
+| **1-Click Integration Templates** | Open-source MIT starter kits (Claude, Cursor, VS Code, LangGraph, CrewAI, OpenAI Agents SDK) | Copy-paste setup in `<60 seconds` | [`webin-mcp-starter-kits`](https://github.com/webinstudio-plugins/webin-mcp-starter-kits) |
+
+- **Zero Double-Charging:** Billing is enforced exclusively at the MCPize Gateway before forwarding `POST /mcp` (`tools/call`) to this server. All 21 tools execute directly inside Node 20+ using keyless local guardrails and public upstream APIs (`$0/mo` external key overhead).
+- **Try Free First:** `list_gateway_capabilities` and `webin_free_sample` are **FREE** (omitted from `pricing.tools` in `mcpize.yaml`) so anyone can inspect the full 41-capability schema catalog and live dataset samples before spending a cent.
 
 ---
 
-## All 19 Grade-A MCP Tools
+## What's New in `v2.8.0` (100% Parity with Cloudflare Workers `v2.8.0`)
+
+1. **`webin_llm_guardrail_batch` (`<2ms` Atomic LLM Guardrail Firewall):** Runs 4 deterministic defenses in a single pass — Prompt Injection + invisible Unicode Tag Block (`U+E0000–U+E007F`) decoder, 38+ API secret & PII redactor (with hidden comment/zero-width stripping), automatic inline + explicit URL SSRF/phishing check, and optional Text-to-SQL read-only safety lint — returning a single composite `action` (`ALLOW` | `REDACT` | `BLOCK`), `riskScore`, `grade`, `sanitizedText`, and per-domain findings.
+2. **`webin_structured_web_extract` (SSRF-Safe Schema-Driven Webpage JSON Extractor):** Deterministically extracts structured JSON from any public URL (blocking private/RFC1918/loopback/cloud-metadata IPs before outbound I/O) — returning OpenGraph/Twitter metadata, JSON-LD blocks, detected prices with currency & billing period, typed HTML tables, `h1–h6` headings, contact emails & social profiles, requested semantic fields or `css:.selector` matches, and a clean Markdown excerpt with token count.
+
+---
+
+## All 21 Grade-A MCP Tools (41 Capabilities)
 
 ### Free Discovery & Live Previews (2 Tools — `$0.00`)
 
 | Tool | Latency | Description |
 | :--- | :--- | :--- |
-| `list_gateway_capabilities` | `<1ms` | Structured discovery catalog of all 19 MCP tools, 39 capabilities, pricing, and JSON input schemas. |
-| `webin_free_sample` | Live / Cached | Capped live sample preview across all 39 dataset slugs (`osv-vuln-lookup`, `defi-yield-tvl`, `ens-basename-resolve`, etc.). |
+| `list_gateway_capabilities` | `<1ms` | Structured discovery catalog of all 21 MCP tools, 41 capabilities, pricing, and JSON input schemas. |
+| `webin_free_sample` | Live / Cached | Capped live sample preview across all 41 dataset slugs (`guardrail-batch`, `structured-web-extract`, `osv-vuln-lookup`, `defi-yield-tvl`, `ens-basename-resolve`, etc.). |
+
+### Flagship `v2.8.0` High-Demand Tools (2 Tools — `$0.01 USDC` or Subscription)
+
+| Tool | Latency | Description |
+| :--- | :--- | :--- |
+| `webin_llm_guardrail_batch` | `<2ms` | Atomic LLM firewall: Prompt Injection + Unicode Tag Block decoder + 38+ secrets/PII redactor + inline URL SSRF/phishing guard + optional SQL read-only lint in one call. |
+| `webin_structured_web_extract` | Live HTTP | SSRF-guarded schema-driven webpage JSON extractor: typed HTML tables, detected prices, JSON-LD, OpenGraph, emails/socials, semantic or `css:` requested fields & Markdown excerpt. |
 
 ### Edge Security & LLM Guardrails (6 Tools — `$0.01 USDC` or Subscription)
 
@@ -54,7 +74,7 @@ Published by **Webin Studio** (`웹인스튜디오`, Business Reg. `145-65-00656
 | :--- | :--- |
 | `realtime_market_onchain_intel` | `token_risk` (DexScreener + GoPlus), `evm_gas` (Base/ETH/ARB RPC), `funding_pulse` (Hyperliquid + OKX), `crypto_news` (RSS + sentiment), `fx_stablecoin` (160+ FX + DefiLlama pegs) |
 | `live_web_verify_and_lookup` | `email_verify` (RFC 5322 + DoH MX/SPF/DMARC), `weather_alerts` (Open-Meteo + NWS), `domain_rdap` (IANA RDAP WHOIS), `sec_ofac` (SEC EDGAR EFTS + OFAC indicators) |
-| `webin_defi_prediction_intel` | `prediction_odds` (Polymarket + Kalshi v2 + Manifold), `defi_yield` (DefiLlama yields & TVL), `solana_wallet` (Solana Mainnet RPC), `ens_basename` (.eth & .base.eth L2), `evm_tx_decode` (Base/ETH/ARB tx & ERC-20 logs) |
+| `webin_defi_prediction_intel` | `prediction_odds` (Polymarket + Kalshi v2 + Manifold cross-platform arb), `defi_yield` (DefiLlama yields & TVL), `solana_wallet` (Solana Mainnet RPC), `ens_basename` (.eth & .base.eth L2), `evm_tx_decode` (Base/ETH/ARB tx & ERC-20 logs) |
 | `webin_research_osv_infra_intel` | `web_batch_extract` (parallel 1–5 URLs), `tech_research` (HN + arXiv + Wikipedia), `osv_vuln` (Google OSV CVEs), `ip_asn_intel` (RIPEstat + ipwho.is ASN/bogon/cloud), `github_releases` (release cadence & breaking changes) |
 
 ### Premium B2B & Market Intelligence (3 Tools — `$0.02–$0.04 USDC` or Subscription)
@@ -71,7 +91,7 @@ Published by **Webin Studio** (`웹인스튜디오`, Business Reg. `145-65-00656
 
 | Endpoint | Method | Purpose |
 | :--- | :--- | :--- |
-| `/health` | `GET` | Cloud Run / MCPize health check (`{ status: "ok", service: "webin-mcpize-intel-server", version: "2.6.0", tools: 19 }`) |
+| `/health` | `GET` | Cloud Run / MCPize health check (`{ status: "ok", service: "webin-mcpize-intel-server", version: "2.8.0", tools: 21 }`) |
 | `/mcp` | `POST` | MCP Streamable HTTP JSON-RPC 2.0 (`initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, batch) |
 | `/mcp` | `GET` | Server discovery JSON (or SSE stream when `Accept: text/event-stream`) |
 | `/mcp` | `DELETE` | Graceful `Mcp-Session-Id` session cleanup |
@@ -118,6 +138,8 @@ npx -y mcpize deploy
 ## Publisher & Support
 
 - **Publisher:** Webin Studio (`웹인스튜디오`, `145-65-00656`)
+- **MCPize Storefront:** https://mcpize.com/mcp/webin-intelligence-security-suite
+- **1-Click Starter Kits:** https://github.com/webinstudio-plugins/webin-mcp-starter-kits
 - **Homepage:** https://webinstudio-plugins.github.io/webin-studio-products/
 - **Support:** support@webinstudio.co.kr
 - **Base Mainnet USDC Payout Wallet (EIP-55):** `0xBCb931F98F736BDa1896644D34Be817CDDE63887`

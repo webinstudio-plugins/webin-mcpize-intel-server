@@ -14,7 +14,7 @@ class InputValidationError extends Error {
   }
 }
 
-function cleanInlineText(str) {
+export function cleanInlineText(str) {
   return String(str || '')
     .replace(/\u00a0/g, ' ')
     .replace(/\s+/g, ' ')
@@ -177,7 +177,7 @@ export function validatePublicHttpUrl(rawUrl) {
   return parsed;
 }
 
-async function fetchPublicUrlWithSsrfGuard(rawUrl, { timeoutMs = 12000, headers = {} } = {}) {
+export async function fetchPublicUrlWithSsrfGuard(rawUrl, { timeoutMs = 12000, headers = {} } = {}) {
   let currentUrl = validatePublicHttpUrl(rawUrl).toString();
   let redirects = 0;
 
@@ -237,7 +237,7 @@ async function fetchPublicUrlWithSsrfGuard(rawUrl, { timeoutMs = 12000, headers 
   throw new Error(`Too many redirects (>${MAX_REDIRECTS}) while fetching ${rawUrl}`);
 }
 
-function resolveAbsoluteUrl(href, baseUrl) {
+export function resolveAbsoluteUrl(href, baseUrl) {
   if (!href) return null;
   const trimmed = String(href).trim();
   if (!trimmed || trimmed.startsWith('#') || /^(javascript|mailto|tel|data):/i.test(trimmed)) {
@@ -334,7 +334,7 @@ function renderTableMarkdown($, tableNode, { baseUrl, includeLinks }) {
   return [header, sep, ...body].join('\n');
 }
 
-function renderBlockMarkdown($, node, ctx, listDepth = 0) {
+export function renderBlockMarkdown($, node, ctx, listDepth = 0) {
   if (!node) return '';
   if (node.type === 'text') {
     return cleanInlineText(node.data || '');

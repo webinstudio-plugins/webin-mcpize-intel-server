@@ -42,6 +42,10 @@ import {
   searchTechResearch,
 } from './intel_v26.js';
 import {
+  extractStructuredWeb,
+  runGuardrailBatch,
+} from './painkillers_v28.js';
+import {
   PREVIEW_DATASET_MAP,
   executeFreePreview,
   normalizePreviewDataset,
@@ -71,15 +75,18 @@ export const FREE_PREVIEW_MCP_TOOL = 'webin_free_sample';
 export const CATALOG_CAPABILITIES_MCP_TOOL = 'list_gateway_capabilities';
 
 export const MCP_SERVER_INSTRUCTIONS = [
-  `Webin Studio Intelligence MCP Server (${SERVER_NAME} v${SERVER_VERSION}) exposes 19 Grade-A read-only MCP tools (2 FREE + 17 paid) covering 39 real-time intelligence, security guardrail, DeFi/onchain, verification, and B2B research capabilities — zero external API keys required.`,
-  '1) FREE TOOLS: Call `list_gateway_capabilities` for the full 39-capability catalog, MCPize dual-rail pricing (Stripe subscriptions + Base Mainnet USDC x402), and input schemas. Call `webin_free_sample` to inspect a capped live preview of any of the 39 datasets before invoking paid tools.',
-  '2) EDGE SECURITY GUARDRAILS (<1ms local CPU, zero outbound network, $0.01 USDC or included in subscription): `prompt_injection_unicode_firewall`, `url_phishing_ssrf_safety_check`, `llm_json_repair_and_validate`, `pii_secret_redactor`, `sql_and_jwt_security_guard` (mode="sql"|"jwt"), and `mcp_and_regex_security_audit` (mode="mcp_config"|"regex_redos"|"dependencies").',
-  '3) LIVE WEB, DEVOPS & SECURITY AUDITS ($0.01 USDC or subscription): `url_to_clean_markdown`, `domain_dns_email_security_audit`, `github_repo_due_diligence`, and `package_osv_risk_brief`.',
-  '4) MULTI-MODE LIVE INTELLIGENCE ROUTERS ($0.01 USDC or subscription): `realtime_market_onchain_intel` (token_risk, evm_gas, funding_pulse, crypto_news, fx_stablecoin), `live_web_verify_and_lookup` (email_verify, weather_alerts, domain_rdap, sec_ofac), `webin_defi_prediction_intel` (prediction_odds, defi_yield, solana_wallet, ens_basename, evm_tx_decode), and `webin_research_osv_infra_intel` (web_batch_extract, tech_research, osv_vuln, ip_asn_intel, github_releases).',
-  '5) PREMIUM B2B & MARKET INTELLIGENCE ($0.02-$0.04 USDC or subscription): `ai_model_mcp_security_intel` ($0.02), `saas_pricing_changelog_monitor` ($0.03), and `kr_corporate_public_signals` ($0.04).',
+  `Webin Studio Intelligence MCP Server (${SERVER_NAME} v${SERVER_VERSION}) exposes 21 Grade-A read-only MCP tools (2 FREE + 19 paid) covering 41 real-time intelligence, atomic LLM guardrail, structured web extraction, DeFi/onchain, verification, and B2B research capabilities — zero external API keys required.`,
+  '1) FREE TOOLS: Call `list_gateway_capabilities` for the full 41-capability catalog, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), and input schemas. Call `webin_free_sample` to inspect a capped live preview of any of the 41 datasets before invoking paid tools.',
+  '2) v2.8.0 FLAGSHIP TOOLS ($0.01 USDC or subscription): `webin_llm_guardrail_batch` (<2ms atomic firewall combining prompt injection, Unicode Tag Block decoding, 38+ secrets/PII redaction, inline URL SSRF/phishing, and SQL read-only lint in one call) and `webin_structured_web_extract` (SSRF-safe schema-driven webpage JSON extractor returning typed HTML tables, prices, JSON-LD, OpenGraph, contacts, semantic/CSS fields & clean Markdown).',
+  '3) EDGE SECURITY GUARDRAILS (<1ms local CPU, zero outbound network, $0.01 USDC or included in subscription): `prompt_injection_unicode_firewall`, `url_phishing_ssrf_safety_check`, `llm_json_repair_and_validate`, `pii_secret_redactor`, `sql_and_jwt_security_guard` (mode="sql"|"jwt"), and `mcp_and_regex_security_audit` (mode="mcp_config"|"regex_redos"|"dependencies").',
+  '4) LIVE WEB, DEVOPS & SECURITY AUDITS ($0.01 USDC or subscription): `url_to_clean_markdown`, `domain_dns_email_security_audit`, `github_repo_due_diligence`, and `package_osv_risk_brief`.',
+  '5) MULTI-MODE LIVE INTELLIGENCE ROUTERS ($0.01 USDC or subscription): `realtime_market_onchain_intel` (token_risk, evm_gas, funding_pulse, crypto_news, fx_stablecoin), `live_web_verify_and_lookup` (email_verify, weather_alerts, domain_rdap, sec_ofac), `webin_defi_prediction_intel` (prediction_odds, defi_yield, solana_wallet, ens_basename, evm_tx_decode), and `webin_research_osv_infra_intel` (web_batch_extract, tech_research, osv_vuln, ip_asn_intel, github_releases).',
+  '6) PREMIUM B2B & MARKET INTELLIGENCE ($0.02-$0.04 USDC or subscription): `ai_model_mcp_security_intel` ($0.02), `saas_pricing_changelog_monitor` ($0.03), and `kr_corporate_public_signals` ($0.04).',
 ].join('\n');
 
 const ALL_PREVIEW_DATASETS = [
+  'guardrail-batch',
+  'structured-web-extract',
   'web-batch-extract',
   'prediction-market-odds',
   'defi-yield-tvl',
@@ -126,7 +133,7 @@ export function getMcpToolDefinitions() {
     {
       name: CATALOG_CAPABILITIES_MCP_TOOL,
       description:
-        'Returns a FREE structured discovery catalog of all 19 MCP tools and 39 underlying intelligence capabilities, MCPize dual-rail pricing (Stripe subscription + Base Mainnet USDC x402), latency tiers, and input schemas. Call first to discover tools or filter by category or maxPriceUsd.',
+        'Returns a FREE structured discovery catalog of all 21 MCP tools and 41 underlying intelligence capabilities, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), latency tiers, and input schemas. Call first to discover tools or filter by category or maxPriceUsd.',
       annotations: {
         title: 'List Capabilities, Pricing & Schemas (Free)',
         readOnlyHint: true,
@@ -159,7 +166,7 @@ export function getMcpToolDefinitions() {
     {
       name: FREE_PREVIEW_MCP_TOOL,
       description:
-        'Returns a FREE capped live preview sample of one dataset across all 39 capabilities so users and autonomous agents can inspect real structured response shapes before invoking paid tools.',
+        'Returns a FREE capped live preview sample of one dataset across all 41 capabilities so users and autonomous agents can inspect real structured response shapes before invoking paid tools.',
       annotations: {
         title: 'Webin Studio Free Live Sample Preview',
         readOnlyHint: true,
@@ -174,9 +181,129 @@ export function getMcpToolDefinitions() {
             type: 'string',
             enum: ALL_PREVIEW_DATASETS,
             default: 'token-risk-verdict',
-            description: 'Dataset slug to preview live for free (default: "token-risk-verdict"). Supports all 39 Webin Studio dataset slugs.',
+            description: 'Dataset slug to preview live for free (default: "token-risk-verdict"). Supports all 41 Webin Studio dataset slugs.',
           },
         },
+      },
+    },
+    {
+      name: 'webin_llm_guardrail_batch',
+      description:
+        'Unified <2ms deterministic atomic LLM guardrail firewall (zero outbound network calls). Scans untrusted prompts, agent messages, or tool outputs in a single pass for prompt injection & invisible Unicode Tag Block smuggling (U+E0000-U+E007F decoded), redacts 38+ API keys/secrets and PII (emails, phones, Luhn cards, SSN/KR-RRN), checks inline and explicit URLs for SSRF/cloud-metadata/phishing, and optionally validates SQL queries for read-only safety. Returns composite action (ALLOW|REDACT|BLOCK), blocked boolean, riskScore (0-100), grade, sanitizedText, findingsSummary, and per-domain check breakdowns.',
+      annotations: {
+        title: 'Atomic <2ms LLM Guardrail Firewall (Injection + PII + SSRF + SQL)',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          text: {
+            type: 'string',
+            maxLength: 204800,
+            description: 'Untrusted LLM prompt, user message, or tool output to scan atomically for prompt injection, Unicode smuggling, PII & 38+ secrets, and inline URLs (up to 200 KB).',
+          },
+          sql: {
+            type: 'string',
+            maxLength: 102400,
+            description: 'Optional SQL query to validate for read-only safety (blocking stacked queries, DDL/DML writes, tautologies) in the same atomic pass.',
+          },
+          urls: {
+            type: 'array',
+            items: { type: 'string' },
+            maxItems: 10,
+            description: 'Optional explicit list of up to 10 URLs to audit for SSRF/phishing alongside URLs automatically extracted from text.',
+          },
+          mode: {
+            type: 'string',
+            enum: ['all', 'secrets_only', 'pii_only'],
+            default: 'all',
+            description: 'PII/secret redaction scope: "all" (default), "secrets_only", or "pii_only".',
+          },
+          placeholderStyle: {
+            type: 'string',
+            enum: ['typed', 'masked'],
+            default: 'typed',
+            description: 'Redaction replacement format: "typed" (e.g. [REDACTED:OPENAI_API_KEY], default) or "masked".',
+          },
+          strict: {
+            type: 'boolean',
+            default: true,
+            description: 'Enable strict firewall blocking (default: true).',
+          },
+          dialect: {
+            type: 'string',
+            enum: ['postgres', 'mysql', 'sqlite', 'ansi'],
+            default: 'postgres',
+            description: 'SQL dialect hint when sql is provided (default: "postgres").',
+          },
+          filename: {
+            type: 'string',
+            default: 'user-message.txt',
+            description: 'Optional logical filename/source label for prompt-injection audit context.',
+          },
+          checkUrls: {
+            type: 'boolean',
+            default: true,
+            description: 'Automatically extract and check inline URLs inside text & decoded Unicode payloads for SSRF/phishing (default: true).',
+          },
+        },
+        required: ['text'],
+      },
+    },
+    {
+      name: 'webin_structured_web_extract',
+      description:
+        'SSRF-guarded schema-driven webpage JSON extractor with zero external LLM calls. Fetches any public HTTP/HTTPS webpage (strictly blocking private/loopback/RFC1918/cloud-metadata IPs and unsafe schemes before outbound I/O) and extracts structured JSON: metadata (title, description, canonical, OpenGraph/Twitter), JSON-LD blocks, detected prices with currency & billingPeriod, typed HTML tables, headings (h1-h6), contact emails & social profiles, deduplicated links, requested semantic fields or explicit CSS selectors ("css:.selector"), and a clean Markdown excerpt with token estimate.',
+      annotations: {
+        title: 'Schema-Driven Structured Webpage JSON Extractor (SSRF-Safe)',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          url: {
+            type: 'string',
+            format: 'uri',
+            default: HOMEPAGE_URL,
+            description: 'Public http:// or https:// URL to fetch and extract into deterministic structured JSON. Private IPs, localhost, and cloud metadata endpoints are strictly blocked.',
+          },
+          fields: {
+            type: 'array',
+            items: { type: 'string' },
+            maxItems: 25,
+            default: [],
+            description: 'Optional semantic field names (e.g. ["title", "prices", "email", "github", "h1"]) or explicit CSS selectors ("css:.plan-title") to resolve into requestedFields.',
+          },
+          extractTables: {
+            type: 'boolean',
+            default: true,
+            description: 'Extract HTML tables into typed JSON row objects (default: true).',
+          },
+          extractPrices: {
+            type: 'boolean',
+            default: true,
+            description: 'Extract JSON-LD offers and visible currency prices with billing period detection (default: true).',
+          },
+          extractLinks: {
+            type: 'boolean',
+            default: true,
+            description: 'Extract deduplicated content links resolved to absolute URLs (default: true).',
+          },
+          maxChars: {
+            type: 'integer',
+            minimum: 200,
+            maximum: 20000,
+            default: 4000,
+            description: 'Maximum length of cleanMarkdownExcerpt to return (200-20000, default: 4000).',
+          },
+        },
+        required: ['url'],
       },
     },
     {
@@ -850,6 +977,30 @@ export async function executeMcpTool(toolName, args = {}) {
       }
       return await executeFreePreview(normalizedDataset, { env: {} });
     }
+
+    case 'webin_llm_guardrail_batch':
+      return runGuardrailBatch({
+        text: args.text,
+        sql: args.sql ?? null,
+        urls: args.urls ?? null,
+        mode: args.mode ?? 'all',
+        placeholderStyle: args.placeholderStyle ?? 'typed',
+        strict: args.strict ?? true,
+        dialect: args.dialect ?? 'postgres',
+        filename: args.filename ?? 'user-message.txt',
+        checkUrls: args.checkUrls ?? true,
+        source: 'post',
+      });
+
+    case 'webin_structured_web_extract':
+      return await extractStructuredWeb({
+        url: args.url,
+        fields: args.fields ?? [],
+        extractTables: args.extractTables ?? true,
+        extractPrices: args.extractPrices ?? true,
+        extractLinks: args.extractLinks ?? true,
+        maxChars: args.maxChars ?? 4000,
+      });
 
     case 'saas_pricing_changelog_monitor': {
       const targets = Array.isArray(args.targets) && args.targets.length > 0

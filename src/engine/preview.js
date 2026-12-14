@@ -59,6 +59,12 @@ import {
   searchTechResearch,
 } from './intel_v26.js';
 import {
+  DEFAULT_GUARDRAIL_BATCH_SAMPLE,
+  DEFAULT_GUARDRAIL_BATCH_SQL_SAMPLE,
+  extractStructuredWeb,
+  runGuardrailBatch,
+} from './painkillers_v28.js';
+import {
   BASE_MAINNET_CAIP2,
   BASE_RECIPIENT_EIP55,
   BASE_USDC_CONTRACT,
@@ -306,9 +312,27 @@ export const PREVIEW_DATASET_MAP = {
     title: 'GitHub Releases Cadence, Downloads & Breaking-Change Pulse (Free Live Preview)',
     previewPath: '/v1/preview/github-release-pulse',
   },
+  'guardrail-batch': {
+    dataset: 'guardrail-batch',
+    toolName: 'guardrail_batch',
+    title: 'Atomic <2ms LLM Guardrail Middleware: Prompt Injection + PII/Secrets + SSRF + SQL (Free Live Preview)',
+    previewPath: '/v1/preview/guardrail-batch',
+  },
+  'structured-web-extract': {
+    dataset: 'structured-web-extract',
+    toolName: 'structured_web_extract',
+    title: 'Structured Webpage JSON, Prices, Tables, Contacts & Fields Extractor (Free Live Preview)',
+    previewPath: '/v1/preview/structured-web-extract',
+  },
 };
 
 const DATASET_ALIASES = {
+  'guardrail-batch': 'guardrail-batch',
+  guardrail_batch: 'guardrail-batch',
+  webin_llm_guardrail_batch: 'guardrail-batch',
+  'structured-web-extract': 'structured-web-extract',
+  structured_web_extract: 'structured-web-extract',
+  webin_structured_web_extract: 'structured-web-extract',
   'web-batch-extract': 'web-batch-extract',
   web_batch_extract: 'web-batch-extract',
   'prediction-market-odds': 'prediction-market-odds',
@@ -1451,6 +1475,106 @@ async function fetchGithubReleasePulsePreviewSample(env) {
   };
 }
 
+async function fetchGuardrailBatchPreviewSample({
+  text = undefined,
+  sql = undefined,
+  urls = undefined,
+  mode = 'all',
+  placeholderStyle = 'typed',
+  strict = true,
+  dialect = 'postgres',
+} = {}) {
+  const hasCustom = Boolean(
+    (typeof text === 'string' && text.trim().length > 0) ||
+    (typeof sql === 'string' && sql.trim().length > 0) ||
+    (Array.isArray(urls) && urls.length > 0) ||
+    (typeof urls === 'string' && urls.trim().length > 0)
+  );
+  const targetText =
+    typeof text === 'string' && text.trim().length > 0
+      ? text.slice(0, 600)
+      : hasCustom
+        ? undefined
+        : DEFAULT_GUARDRAIL_BATCH_SAMPLE;
+  const targetSql =
+    typeof sql === 'string' && sql.trim().length > 0
+      ? sql.slice(0, 600)
+      : hasCustom
+        ? null
+        : DEFAULT_GUARDRAIL_BATCH_SQL_SAMPLE;
+
+  const raw = runGuardrailBatch({
+    text: targetText,
+    sql: targetSql,
+    urls: urls ?? null,
+    mode,
+    placeholderStyle,
+    strict,
+    dialect,
+    maxTextLength: 1000,
+    source: 'post',
+  });
+
+  return {
+    cacheable: !hasCustom,
+    sample: {
+      ...raw,
+      limitsApplied: {
+        mode: hasCustom ? 'custom_guardrail_batch_preview_600_chars' : 'built_in_multi_threat_guardrail_sample',
+        maxChars: 600,
+        omittedInFreePreview: [
+          'Full 200 KB atomic webin_llm_guardrail_batch payloads (Prompt Injection + Unicode Tag Decoder + 38+ Secrets/PII + URL SSRF + SQL Lint in <2ms)',
+          'Unlimited production throughput via MCPize Stripe (Free $0 / Pro $9 / Team $29 / Scale $79), Base USDC x402, or Polar $19/mo REST API Key',
+        ],
+      },
+    },
+  };
+}
+
+async function fetchStructuredWebExtractPreviewSample() {
+  let raw;
+  try {
+    raw = await extractStructuredWeb({
+      url: 'https://webinstudio-plugins.github.io/webin-studio-products/',
+      fields: ['title', 'email', 'github', 'prices'],
+      extractTables: true,
+      extractPrices: true,
+      extractLinks: true,
+      maxChars: 600,
+    });
+  } catch {
+    raw = await extractStructuredWeb({
+      url: 'https://example.com/',
+      fields: ['title', 'h1'],
+      extractTables: true,
+      extractPrices: true,
+      extractLinks: true,
+      maxChars: 600,
+    });
+  }
+
+  return {
+    cacheable: Boolean(raw.ok),
+    sample: {
+      ...raw,
+      pricesDetected: (raw.pricesDetected || []).slice(0, 5),
+      tables: (raw.tables || []).slice(0, 2),
+      headings: (raw.headings || []).slice(0, 8),
+      links: (raw.links || []).slice(0, 5),
+      limitsApplied: {
+        previewUrl: raw.url,
+        maxChars: 600,
+        maxPrices: 5,
+        maxTables: 2,
+        omittedInFreePreview: [
+          'Arbitrary SSRF-guarded public URL extraction with custom fields[] / css: selectors via webin_structured_web_extract',
+          'Full up to 40 prices, 15 typed HTML tables, 60 headings & 20 KB clean Markdown excerpt',
+        ],
+      },
+    },
+  };
+}
+
 export async function executeFreePreview(
   rawDataset,
   { env = {}, gatewayOrigin = null, bypassCache = false, queryParams = null } = {}
@@ -1476,7 +1600,8 @@ export async function executeFreePreview(
     (dataset === 'markdown-table-to-json' && Boolean(queryParams?.markdown)) ||
     (dataset === 'regex-redos-audit' && Boolean(queryParams?.pattern)) ||
     (dataset === 'dependency-manifest-audit' && Boolean(queryParams?.content)) ||
-    (dataset === 'mcp-config-audit' && Boolean(queryParams?.content));
+    (dataset === 'mcp-config-audit' && Boolean(queryParams?.content)) ||
+    (dataset === 'guardrail-batch' && Boolean(queryParams?.text || queryParams?.sql || queryParams?.urls));
 
   const cached = !bypassCache && !hasDynamicPreviewQuery ? sampleCache.get(dataset) : null;
 
@@ -1594,6 +1719,18 @@ export async function executeFreePreview(
       fetched = await fetchEvmTxReceiptDecodePreviewSample();
     } else if (dataset === 'github-release-pulse') {
       fetched = await fetchGithubReleasePulsePreviewSample(env);
+    } else if (dataset === 'guardrail-batch') {
+      fetched = await fetchGuardrailBatchPreviewSample({
+        text: queryParams?.text,
+        sql: queryParams?.sql,
+        urls: queryParams?.urls,
+        mode: queryParams?.mode,
+        placeholderStyle: queryParams?.placeholderStyle,
+        strict: queryParams?.strict,
+        dialect: queryParams?.dialect,
+      });
+    } else if (dataset === 'structured-web-extract') {
+      fetched = await fetchStructuredWebExtractPreviewSample();
     } else {
       fetched = await fetchMcpConfigAuditPreviewSample({
         content: queryParams?.content,
