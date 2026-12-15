@@ -7,7 +7,7 @@
  */
 
 export const SERVER_NAME = 'webin-mcpize-intel-server';
-export const SERVER_VERSION = '2.8.0';
+export const SERVER_VERSION = '2.9.0';
 export const PUBLISHER_NAME = 'Webin Studio';
 export const PUBLISHER_FULL = 'Webin Studio (웹인스튜디오, 145-65-00656)';
 export const SUPPORT_EMAIL = 'support@webinstudio.co.kr';
@@ -21,11 +21,26 @@ export const BASE_USDC_CONTRACT = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 export const BASE_RECIPIENT_EIP55 = '0xBCb931F98F736BDa1896644D34Be817CDDE63887';
 
 /**
- * Exact 19 paid MCP tools synchronized with `mcpize.yaml` (`pricing.tools`).
+ * Exact 22 paid MCP tools synchronized with `mcpize.yaml` (`pricing.tools`).
  * The 2 discovery/preview tools (`list_gateway_capabilities` and `webin_free_sample`)
  * are intentionally FREE and omitted from `pricing.tools`.
  */
 export const MCPIZE_PAID_TOOLS = {
+  webin_ai_llm_failover_check: {
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: 'Live AI & Cloud stack health and automated LLM failover router probing OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, and Supabase — returning deterministic routingVerdict, recommendedLlmProvider, active incidents, and failover advice.',
+  },
+  webin_cloud_stack_health: {
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: 'Custom multi-vendor Cloud/AI/SaaS stack health monitor checking 1-10 chosen vendors (across 20 tier-1 providers), returning a 0-100 availabilityScore, GREEN/AMBER/RED blastRadiusTier, active incidents, and Slack/PagerDuty alert summaries.',
+  },
+  webin_global_internet_outages: {
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: 'Georgia Tech IODA API v2 BGP/ASN/country global internet disruption radar paired with live 20-vendor Cloud/AI/SaaS active incidents feed sorted by severity and recency.',
+  },
   webin_llm_guardrail_batch: {
     priceUsdc: '0.01',
     priceUsd: 0.01,
@@ -124,10 +139,54 @@ export const MCPIZE_PAID_TOOLS = {
 };
 
 /**
- * Underlying 41 capability datasets mapped onto the 21 MCP tools.
+ * Underlying 44 capability datasets mapped onto the 24 MCP tools.
  * Used by `list_gateway_capabilities` and `webin_free_sample`.
  */
 export const CAPABILITY_CATALOG = {
+  ai_llm_failover_check: {
+    datasetSlug: 'ai-llm-failover',
+    mcpTool: 'webin_ai_llm_failover_check',
+    category: 'intelligence',
+    edgeOnly: false,
+    latencyTier: 'live-api',
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: MCPIZE_PAID_TOOLS.webin_ai_llm_failover_check.description,
+    exampleInput: {
+      preferred_llm: 'anthropic',
+      includeStripe: true,
+    },
+  },
+  cloud_stack_health: {
+    datasetSlug: 'cloud-stack-health',
+    mcpTool: 'webin_cloud_stack_health',
+    category: 'intelligence',
+    edgeOnly: false,
+    latencyTier: 'live-api',
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: MCPIZE_PAID_TOOLS.webin_cloud_stack_health.description,
+    exampleInput: {
+      vendors: 'openai,anthropic,stripe,github,cloudflare,vercel',
+    },
+  },
+  global_internet_outages: {
+    datasetSlug: 'global-internet-outages',
+    mcpTool: 'webin_global_internet_outages',
+    category: 'intelligence',
+    edgeOnly: false,
+    latencyTier: 'live-api',
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: MCPIZE_PAID_TOOLS.webin_global_internet_outages.description,
+    exampleInput: {
+      hours: 24,
+      limit: 10,
+      entity_type: 'all',
+      category: 'all',
+      includeVendorIncidents: true,
+    },
+  },
   guardrail_batch: {
     datasetSlug: 'guardrail-batch',
     mcpTool: 'webin_llm_guardrail_batch',

@@ -1,6 +1,6 @@
 version: 1
 name: webin-mcpize-intel-server
-description: "21 keyless AI security guardrails, atomic LLM firewall, structured web JSON extraction, DeFi/onchain analytics, OSV vulnerability, and B2B intelligence MCP tools by Webin Studio."
+description: "24 keyless Cloud/AI outage radar, LLM failover routing, atomic AI security guardrails, structured web JSON extraction, DeFi/onchain analytics, OSV vulnerability, and B2B intelligence MCP tools by Webin Studio."
 runtime: typescript
 entry: src/index.ts
 
@@ -22,6 +22,15 @@ pricing:
   recipient: "0xBCb931F98F736BDa1896644D34Be817CDDE63887"
   asset: usdc
   tools:
+    - name: webin_ai_llm_failover_check
+      price: "0.01"
+      description: "Live AI/Cloud stack health & automated LLM failover router probing OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel & Supabase with instant recommendedLlmProvider routing."
+    - name: webin_cloud_stack_health
+      price: "0.01"
+      description: "Custom multi-vendor Cloud/AI/SaaS stack health score (0-100), GREEN/AMBER/RED blast-radius tier, active incidents & Slack/PagerDuty alert summaries across 20 tier-1 vendors."
+    - name: webin_global_internet_outages
+      price: "0.01"
+      description: "Georgia Tech IODA API v2 BGP/ASN global internet disruption radar paired with live 20-vendor Cloud/AI/SaaS active incidents feed sorted by severity."
     - name: webin_llm_guardrail_batch
       price: "0.01"
       description: "Atomic <2ms LLM guardrail firewall: prompt injection, Unicode Tag Block smuggling decoder, 38+ secrets/PII redactor, inline URL SSRF check, and SQL read-only lint in one call."

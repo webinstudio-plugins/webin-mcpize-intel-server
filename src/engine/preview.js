@@ -65,6 +65,11 @@ import {
   runGuardrailBatch,
 } from './painkillers_v28.js';
 import {
+  checkAiLlmFailover,
+  checkCloudStackHealth,
+  checkGlobalInternetOutages,
+} from './cloud_status_v29.js';
+import {
   BASE_MAINNET_CAIP2,
   BASE_RECIPIENT_EIP55,
   BASE_USDC_CONTRACT,
@@ -324,9 +329,37 @@ export const PREVIEW_DATASET_MAP = {
     title: 'Structured Webpage JSON, Prices, Tables, Contacts & Fields Extractor (Free Live Preview)',
     previewPath: '/v1/preview/structured-web-extract',
   },
+  'ai-llm-failover': {
+    dataset: 'ai-llm-failover',
+    toolName: 'ai_llm_failover_check',
+    title: 'AI & LLM Stack Failover Health Router — OpenAI/Anthropic/Cloudflare/Stripe (Free Live Preview)',
+    previewPath: '/v1/preview/status/ai-failover',
+  },
+  'cloud-stack-health': {
+    dataset: 'cloud-stack-health',
+    toolName: 'cloud_stack_health',
+    title: 'Custom Multi-Vendor Cloud & SaaS Stack Health Score 0-100 (Free Live Preview)',
+    previewPath: '/v1/preview/status/stack-health',
+  },
+  'global-internet-outages': {
+    dataset: 'global-internet-outages',
+    toolName: 'global_internet_outages',
+    title: 'Global Internet Outages Radar (IODA v2) & 20-Vendor Live Incidents (Free Live Preview)',
+    previewPath: '/v1/preview/status/internet-outages',
+  },
 };
 
 const DATASET_ALIASES = {
+  'ai-llm-failover': 'ai-llm-failover',
+  ai_llm_failover: 'ai-llm-failover',
+  ai_llm_failover_check: 'ai-llm-failover',
+  webin_ai_llm_failover_check: 'ai-llm-failover',
+  'cloud-stack-health': 'cloud-stack-health',
+  cloud_stack_health: 'cloud-stack-health',
+  webin_cloud_stack_health: 'cloud-stack-health',
+  'global-internet-outages': 'global-internet-outages',
+  global_internet_outages: 'global-internet-outages',
+  webin_global_internet_outages: 'global-internet-outages',
   'guardrail-batch': 'guardrail-batch',
   guardrail_batch: 'guardrail-batch',
   webin_llm_guardrail_batch: 'guardrail-batch',
@@ -1575,6 +1608,76 @@ async function fetchStructuredWebExtractPreviewSample() {
   };
 }
 
+async function fetchAiLlmFailoverPreviewSample() {
+  const raw = await checkAiLlmFailover({ preferred_llm: 'anthropic', includeStripe: true });
+  return {
+    cacheable: Boolean(raw.ok && raw.recommendedLlmProvider),
+    sample: {
+      ...raw,
+      vendors: (raw.vendors || []).slice(0, 6),
+      limitsApplied: {
+        maxVendors: 6,
+        omittedInFreePreview: [
+          'Full 7-vendor AI/Cloud/Payments failover cards (OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, Supabase) via webin_ai_llm_failover_check',
+          'Configurable preferred_llm tie-breaker & live uncached checks',
+        ],
+      },
+    },
+  };
+}
+
+async function fetchCloudStackHealthPreviewSample() {
+  const raw = await checkCloudStackHealth({
+    vendors: 'openai,anthropic,stripe,github,cloudflare,vercel',
+  });
+  return {
+    cacheable: Boolean(raw.ok && typeof raw.availabilityScore === 'number'),
+    sample: {
+      ...raw,
+      vendors: (raw.vendors || []).slice(0, 4),
+      limitsApplied: {
+        previewStack: 'openai,anthropic,stripe,github,cloudflare,vercel',
+        maxVendorCards: 4,
+        omittedInFreePreview: [
+          'Custom 1-10 vendor stack selection across all 20 tier-1 Cloud/AI/DevOps/Payment/DB providers via webin_cloud_stack_health',
+          'Full per-vendor status cards, degraded components & PagerDuty/Slack alert summaries',
+        ],
+      },
+    },
+  };
+}
+
+async function fetchGlobalInternetOutagesPreviewSample() {
+  const raw = await checkGlobalInternetOutages({
+    hours: 24,
+    limit: 5,
+    entity_type: 'all',
+    category: 'all',
+    includeVendorIncidents: true,
+  });
+  return {
+    cacheable: Boolean(raw.ok),
+    sample: {
+      ...raw,
+      alerts: (raw.alerts || []).slice(0, 3),
+      cloudVendorIncidents: raw.cloudVendorIncidents
+        ? {
+            ...raw.cloudVendorIncidents,
+            incidents: (raw.cloudVendorIncidents.incidents || []).slice(0, 3),
+          }
+        : null,
+      limitsApplied: {
+        maxIodaAlerts: 3,
+        maxVendorIncidents: 3,
+        omittedInFreePreview: [
+          'Up to 50 Georgia Tech IODA v2 BGP/ASN/country outage alerts & custom 1-168h lookback windows via webin_global_internet_outages',
+          'Full category-filtered 20-vendor Cloud/AI/SaaS live active incident stream',
+        ],
+      },
+    },
+  };
+}
+
 export async function executeFreePreview(
   rawDataset,
   { env = {}, gatewayOrigin = null, bypassCache = false, queryParams = null } = {}
@@ -1731,6 +1834,12 @@ export async function executeFreePreview(
       });
     } else if (dataset === 'structured-web-extract') {
       fetched = await fetchStructuredWebExtractPreviewSample();
+    } else if (dataset === 'ai-llm-failover') {
+      fetched = await fetchAiLlmFailoverPreviewSample();
+    } else if (dataset === 'cloud-stack-health') {
+      fetched = await fetchCloudStackHealthPreviewSample();
+    } else if (dataset === 'global-internet-outages') {
+      fetched = await fetchGlobalInternetOutagesPreviewSample();
     } else {
       fetched = await fetchMcpConfigAuditPreviewSample({
         content: queryParams?.content,

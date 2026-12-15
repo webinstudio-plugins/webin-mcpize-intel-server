@@ -46,6 +46,15 @@ import {
   runGuardrailBatch,
 } from './painkillers_v28.js';
 import {
+  DEFAULT_CLOUD_STACK_VENDORS,
+  SUPPORTED_CLOUD_VENDORS,
+  SUPPORTED_INCIDENT_CATEGORIES,
+  SUPPORTED_IODA_ENTITY_TYPES,
+  checkAiLlmFailover,
+  checkCloudStackHealth,
+  checkGlobalInternetOutages,
+} from './cloud_status_v29.js';
+import {
   PREVIEW_DATASET_MAP,
   executeFreePreview,
   normalizePreviewDataset,
@@ -75,16 +84,20 @@ export const FREE_PREVIEW_MCP_TOOL = 'webin_free_sample';
 export const CATALOG_CAPABILITIES_MCP_TOOL = 'list_gateway_capabilities';
 
 export const MCP_SERVER_INSTRUCTIONS = [
-  `Webin Studio Intelligence MCP Server (${SERVER_NAME} v${SERVER_VERSION}) exposes 21 Grade-A read-only MCP tools (2 FREE + 19 paid) covering 41 real-time intelligence, atomic LLM guardrail, structured web extraction, DeFi/onchain, verification, and B2B research capabilities — zero external API keys required.`,
-  '1) FREE TOOLS: Call `list_gateway_capabilities` for the full 41-capability catalog, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), and input schemas. Call `webin_free_sample` to inspect a capped live preview of any of the 41 datasets before invoking paid tools.',
-  '2) v2.8.0 FLAGSHIP TOOLS ($0.01 USDC or subscription): `webin_llm_guardrail_batch` (<2ms atomic firewall combining prompt injection, Unicode Tag Block decoding, 38+ secrets/PII redaction, inline URL SSRF/phishing, and SQL read-only lint in one call) and `webin_structured_web_extract` (SSRF-safe schema-driven webpage JSON extractor returning typed HTML tables, prices, JSON-LD, OpenGraph, contacts, semantic/CSS fields & clean Markdown).',
-  '3) EDGE SECURITY GUARDRAILS (<1ms local CPU, zero outbound network, $0.01 USDC or included in subscription): `prompt_injection_unicode_firewall`, `url_phishing_ssrf_safety_check`, `llm_json_repair_and_validate`, `pii_secret_redactor`, `sql_and_jwt_security_guard` (mode="sql"|"jwt"), and `mcp_and_regex_security_audit` (mode="mcp_config"|"regex_redos"|"dependencies").',
-  '4) LIVE WEB, DEVOPS & SECURITY AUDITS ($0.01 USDC or subscription): `url_to_clean_markdown`, `domain_dns_email_security_audit`, `github_repo_due_diligence`, and `package_osv_risk_brief`.',
-  '5) MULTI-MODE LIVE INTELLIGENCE ROUTERS ($0.01 USDC or subscription): `realtime_market_onchain_intel` (token_risk, evm_gas, funding_pulse, crypto_news, fx_stablecoin), `live_web_verify_and_lookup` (email_verify, weather_alerts, domain_rdap, sec_ofac), `webin_defi_prediction_intel` (prediction_odds, defi_yield, solana_wallet, ens_basename, evm_tx_decode), and `webin_research_osv_infra_intel` (web_batch_extract, tech_research, osv_vuln, ip_asn_intel, github_releases).',
-  '6) PREMIUM B2B & MARKET INTELLIGENCE ($0.02-$0.04 USDC or subscription): `ai_model_mcp_security_intel` ($0.02), `saas_pricing_changelog_monitor` ($0.03), and `kr_corporate_public_signals` ($0.04).',
+  `Webin Studio Intelligence MCP Server (${SERVER_NAME} v${SERVER_VERSION}) exposes 24 Grade-A read-only MCP tools (2 FREE + 22 paid) covering 44 real-time intelligence, Cloud/AI outage radar & LLM failover, atomic LLM guardrail, structured web extraction, DeFi/onchain, verification, and B2B research capabilities — zero external API keys required.`,
+  '1) FREE TOOLS: Call `list_gateway_capabilities` for the full 44-capability catalog, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), and input schemas. Call `webin_free_sample` to inspect a capped live preview of any of the 44 datasets before invoking paid tools.',
+  '2) v2.9.0 CLOUD/AI OUTAGE RADAR & LLM FAILOVER TOOLS ($0.01 USDC or subscription): `webin_ai_llm_failover_check` (live OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel & Supabase health with instant `recommendedLlmProvider` failover routing), `webin_cloud_stack_health` (custom 1-10 vendor stack availability score 0-100, GREEN/AMBER/RED blast radius & Slack/PagerDuty alert summaries across 20 tier-1 providers), and `webin_global_internet_outages` (Georgia Tech IODA API v2 BGP/ASN global internet disruption radar + 20-vendor live incidents feed).',
+  '3) v2.8.0 FLAGSHIP GUARDRAIL & WEB EXTRACT TOOLS ($0.01 USDC or subscription): `webin_llm_guardrail_batch` (<2ms atomic firewall combining prompt injection, Unicode Tag Block decoding, 38+ secrets/PII redaction, inline URL SSRF/phishing, and SQL read-only lint in one call) and `webin_structured_web_extract` (SSRF-safe schema-driven webpage JSON extractor returning typed HTML tables, prices, JSON-LD, OpenGraph, contacts, semantic/CSS fields & clean Markdown).',
+  '4) EDGE SECURITY GUARDRAILS (<1ms local CPU, zero outbound network, $0.01 USDC or included in subscription): `prompt_injection_unicode_firewall`, `url_phishing_ssrf_safety_check`, `llm_json_repair_and_validate`, `pii_secret_redactor`, `sql_and_jwt_security_guard` (mode="sql"|"jwt"), and `mcp_and_regex_security_audit` (mode="mcp_config"|"regex_redos"|"dependencies").',
+  '5) LIVE WEB, DEVOPS & SECURITY AUDITS ($0.01 USDC or subscription): `url_to_clean_markdown`, `domain_dns_email_security_audit`, `github_repo_due_diligence`, and `package_osv_risk_brief`.',
+  '6) MULTI-MODE LIVE INTELLIGENCE ROUTERS ($0.01 USDC or subscription): `realtime_market_onchain_intel` (token_risk, evm_gas, funding_pulse, crypto_news, fx_stablecoin), `live_web_verify_and_lookup` (email_verify, weather_alerts, domain_rdap, sec_ofac), `webin_defi_prediction_intel` (prediction_odds, defi_yield, solana_wallet, ens_basename, evm_tx_decode), and `webin_research_osv_infra_intel` (web_batch_extract, tech_research, osv_vuln, ip_asn_intel, github_releases).',
+  '7) PREMIUM B2B & MARKET INTELLIGENCE ($0.02-$0.04 USDC or subscription): `ai_model_mcp_security_intel` ($0.02), `saas_pricing_changelog_monitor` ($0.03), and `kr_corporate_public_signals` ($0.04).',
 ].join('\n');
 
 const ALL_PREVIEW_DATASETS = [
+  'ai-llm-failover',
+  'cloud-stack-health',
+  'global-internet-outages',
   'guardrail-batch',
   'structured-web-extract',
   'web-batch-extract',
@@ -133,7 +146,7 @@ export function getMcpToolDefinitions() {
     {
       name: CATALOG_CAPABILITIES_MCP_TOOL,
       description:
-        'Returns a FREE structured discovery catalog of all 21 MCP tools and 41 underlying intelligence capabilities, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), latency tiers, and input schemas. Call first to discover tools or filter by category or maxPriceUsd.',
+        'Returns a FREE structured discovery catalog of all 24 MCP tools and 44 underlying intelligence capabilities, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), latency tiers, and input schemas. Call first to discover tools or filter by category or maxPriceUsd.',
       annotations: {
         title: 'List Capabilities, Pricing & Schemas (Free)',
         readOnlyHint: true,
@@ -166,7 +179,7 @@ export function getMcpToolDefinitions() {
     {
       name: FREE_PREVIEW_MCP_TOOL,
       description:
-        'Returns a FREE capped live preview sample of one dataset across all 41 capabilities so users and autonomous agents can inspect real structured response shapes before invoking paid tools.',
+        'Returns a FREE capped live preview sample of one dataset across all 44 capabilities so users and autonomous agents can inspect real structured response shapes before invoking paid tools.',
       annotations: {
         title: 'Webin Studio Free Live Sample Preview',
         readOnlyHint: true,
@@ -181,7 +194,105 @@ export function getMcpToolDefinitions() {
             type: 'string',
             enum: ALL_PREVIEW_DATASETS,
             default: 'token-risk-verdict',
-            description: 'Dataset slug to preview live for free (default: "token-risk-verdict"). Supports all 41 Webin Studio dataset slugs.',
+            description: 'Dataset slug to preview live for free (default: "token-risk-verdict"). Supports all 44 Webin Studio dataset slugs.',
+          },
+        },
+      },
+    },
+    {
+      name: 'webin_ai_llm_failover_check',
+      description:
+        'Live AI & Cloud stack health and automated LLM failover router. Probes OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, and Supabase via official real-time status feeds and returns deterministic routingVerdict (ALL_PRIMARY_HEALTHY | FAILOVER_RECOMMENDED | MULTI_VENDOR_DEGRADED), recommendedLlmProvider (anthropic or openai), fallbackLlmProvider, per-vendor incident summaries, and machine-actionable failover routingAdvice.',
+      annotations: {
+        title: 'AI & LLM Live Failover Health Check',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          preferred_llm: {
+            type: 'string',
+            enum: ['anthropic', 'openai'],
+            default: 'anthropic',
+            description: 'Tie-breaker LLM provider ("anthropic" or "openai", default: "anthropic") used only when both providers are equally healthy.',
+          },
+          includeStripe: {
+            type: 'boolean',
+            default: true,
+            description: 'Include live Stripe payments status alongside OpenAI, Anthropic, Cloudflare, GitHub, Vercel, and Supabase (default: true).',
+          },
+        },
+      },
+    },
+    {
+      name: 'webin_cloud_stack_health',
+      description:
+        'Custom multi-vendor Cloud, AI & SaaS stack health and blast-radius monitor. Evaluates 1 to 10 chosen vendors (out of 20 supported tier-1 providers: OpenAI, Anthropic, Cloudflare, Vercel, GitHub, Stripe, Supabase, Sentry, npm, PyPI, Netlify, Linear, Twilio, Discord, Atlassian, DigitalOcean, MongoDB, Snowflake, Render, HashiCorp) in one call, returning availabilityScore (0-100), blastRadiusTier (GREEN | AMBER | RED), active incidents, affected vendors, and Slack/PagerDuty-ready alert summaries.',
+      annotations: {
+        title: 'Custom Cloud & SaaS Stack Health Score (0-100)',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          vendors: {
+            type: 'string',
+            default: DEFAULT_CLOUD_STACK_VENDORS,
+            description: `Comma-separated list of 1-10 vendor slugs or aliases (default: "${DEFAULT_CLOUD_STACK_VENDORS}"). Supported (${SUPPORTED_CLOUD_VENDORS.length}): ${SUPPORTED_CLOUD_VENDORS.join(', ')}.`,
+          },
+        },
+      },
+    },
+    {
+      name: 'webin_global_internet_outages',
+      description:
+        'Georgia Tech IODA API v2 BGP/ASN/country global internet disruption radar paired with live 20-vendor Cloud/AI/SaaS active incidents feed. Returns globalStabilityTier (STABLE | ELEVATED | MAJOR_DISRUPTION), affected countries & ASNs, BGP/darknet/probing drop percentages, and severity-sorted cloud/AI vendor active incidents.',
+      annotations: {
+        title: 'Global Internet Outages (IODA v2) & 20-Vendor Incidents',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          hours: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 168,
+            default: 24,
+            description: 'Rolling lookback window in hours for Georgia Tech IODA v2 BGP/ASN alerts (1-168, default: 24).',
+          },
+          limit: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 50,
+            default: 10,
+            description: 'Maximum IODA outage alerts and vendor incidents to return (1-50, default: 10).',
+          },
+          entity_type: {
+            type: 'string',
+            enum: SUPPORTED_IODA_ENTITY_TYPES,
+            default: 'all',
+            description: 'Optional IODA entity type filter: "all", "country", "asn", or "region" (default: "all").',
+          },
+          category: {
+            type: 'string',
+            enum: SUPPORTED_INCIDENT_CATEGORIES,
+            default: 'all',
+            description: 'Cloud/SaaS vendor incident feed category filter: "all", "ai", "cloud", "devtools", "payments", or "databases" (default: "all").',
+          },
+          includeVendorIncidents: {
+            type: 'boolean',
+            default: true,
+            description: 'Include live 20-vendor Cloud/AI/SaaS active incidents alongside Georgia Tech IODA v2 BGP/ASN outage alerts (default: true).',
           },
         },
       },
@@ -977,6 +1088,26 @@ export async function executeMcpTool(toolName, args = {}) {
       }
       return await executeFreePreview(normalizedDataset, { env: {} });
     }
+
+    case 'webin_ai_llm_failover_check':
+      return await checkAiLlmFailover({
+        preferred_llm: args.preferred_llm ?? args.preferredLlm ?? 'anthropic',
+        includeStripe: args.includeStripe ?? true,
+      });
+
+    case 'webin_cloud_stack_health':
+      return await checkCloudStackHealth({
+        vendors: args.vendors ?? DEFAULT_CLOUD_STACK_VENDORS,
+      });
+
+    case 'webin_global_internet_outages':
+      return await checkGlobalInternetOutages({
+        hours: args.hours ?? 24,
+        limit: args.limit ?? 10,
+        entity_type: args.entity_type ?? args.entityType ?? 'all',
+        category: args.category ?? 'all',
+        includeVendorIncidents: args.includeVendorIncidents ?? true,
+      });
 
     case 'webin_llm_guardrail_batch':
       return runGuardrailBatch({

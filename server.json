@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.webinstudio-plugins/webin-mcpize-intel-server",
-  "title": "Webin AI Guardrail, Web JSON, DeFi & KRX MCP Suite (MCPize)",
-  "description": "21 keyless AI guardrail, web JSON, DeFi, Polymarket & KRX MCP tools (Free $0-$79/mo or Base USDC).",
+  "title": "Webin AI Failover, Outage Radar, Guardrail & DeFi MCP Suite",
+  "description": "24 keyless AI failover, outage radar, guardrail, web JSON & DeFi MCP tools (Free-$79/mo or USDC).",
   "repository": {
     "url": "https://github.com/webinstudio-plugins/webin-mcpize-intel-server",
     "source": "github"
   },
-  "version": "2.8.0",
+  "version": "2.9.0",
   "websiteUrl": "https://mcpize.com/mcp/webin-intelligence-security-suite",
   "remotes": [
     {

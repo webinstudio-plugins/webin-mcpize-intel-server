@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { createMcpHttpServer } from '../dist/index.js';
 import { createTtlCache } from '../dist/engine/ttl_cache.js';
 import { BASE_RECIPIENT_EIP55, MCPIZE_PAID_TOOLS } from '../dist/engine/pricing_catalog.js';
+import {
+  checkAiLlmFailover,
+  checkCloudStackHealth,
+  checkGlobalInternetOutages,
+  fetchCloudStatusEndpoint,
+} from '../dist/engine/cloud_status_v29.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -70,14 +76,14 @@ test.after(async () => {
   }
 });
 
-test('GET /health returns 200 OK with exact server metadata and 21 tools', async () => {
+test('GET /health returns 200 OK with exact server metadata and 24 tools', async () => {
   const res = await fetch(`${baseUrl}/health`);
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.status, 'ok');
   assert.equal(body.service, 'webin-mcpize-intel-server');
-  assert.equal(body.version, '2.8.0');
-  assert.equal(body.tools, 21);
+  assert.equal(body.version, '2.9.0');
+  assert.equal(body.tools, 24);
   assert.equal(body.provider, 'Webin Studio');
   assert.equal(typeof body.uptimeSeconds, 'number');
 });
@@ -87,8 +93,8 @@ test('GET / and GET /mcp (JSON + CORS OPTIONS) respond cleanly', async () => {
   assert.equal(rootRes.status, 200);
   const rootJson = await rootRes.json();
   assert.equal(rootJson.service, 'webin-mcpize-intel-server');
-  assert.equal(rootJson.version, '2.8.0');
-  assert.equal(rootJson.tools, 21);
+  assert.equal(rootJson.version, '2.9.0');
+  assert.equal(rootJson.tools, 24);
   assert.equal(rootJson.billing.x402.recipient, BASE_RECIPIENT_EIP55);
   assert.equal(rootJson.billing.subscriptions.tiers.length, 4);
 
@@ -96,7 +102,7 @@ test('GET / and GET /mcp (JSON + CORS OPTIONS) respond cleanly', async () => {
   assert.equal(infoRes.status, 200);
   const infoJson = await infoRes.json();
   assert.equal(infoJson.transport, 'streamable-http');
-  assert.equal(infoJson.tools, 21);
+  assert.equal(infoJson.tools, 24);
 
   const optRes = await fetch(`${baseUrl}/mcp`, { method: 'OPTIONS' });
   assert.equal(optRes.status, 204);
@@ -119,8 +125,8 @@ test('POST /mcp initialize, notifications/initialized, ping, and session header'
   assert.ok(activeSessionId.length > 8, 'Expected Mcp-Session-Id response header');
   assert.equal(initRes.json.result.protocolVersion, '2025-11-25');
   assert.equal(initRes.json.result.serverInfo.name, 'webin-mcpize-intel-server');
-  assert.equal(initRes.json.result.serverInfo.version, '2.8.0');
-  assert.ok(initRes.json.result.instructions.includes('21 Grade-A'));
+  assert.equal(initRes.json.result.serverInfo.version, '2.9.0');
+  assert.ok(initRes.json.result.instructions.includes('24 Grade-A'));
 
   // Notification without id -> 202 Accepted
   const notifRes = await mcpPost(
@@ -138,7 +144,7 @@ test('POST /mcp initialize, notifications/initialized, ping, and session header'
   assert.deepEqual(pingRes.json.result, {});
 });
 
-test('POST /mcp tools/list exposes all 21 Grade-A tools with complete schemas & annotations', async () => {
+test('POST /mcp tools/list exposes all 24 Grade-A tools with complete schemas & annotations', async () => {
   // Also verifies stateless tools/list (no session header) works for Cloud Run health checks
   const res = await mcpPost({
     jsonrpc: '2.0',
@@ -149,7 +155,7 @@ test('POST /mcp tools/list exposes all 21 Grade-A tools with complete schemas & 
   assert.equal(res.status, 200);
   const tools = res.json?.result?.tools;
   assert.ok(Array.isArray(tools));
-  assert.equal(tools.length, 21);
+  assert.equal(tools.length, 24);
 
   const names = new Set();
   for (const t of tools) {
@@ -167,6 +173,9 @@ test('POST /mcp tools/list exposes all 21 Grade-A tools with complete schemas & 
 
   assert.ok(names.has('list_gateway_capabilities'));
   assert.ok(names.has('webin_free_sample'));
+  assert.ok(names.has('webin_ai_llm_failover_check'));
+  assert.ok(names.has('webin_cloud_stack_health'));
+  assert.ok(names.has('webin_global_internet_outages'));
   assert.ok(names.has('webin_llm_guardrail_batch'));
   assert.ok(names.has('webin_structured_web_extract'));
   for (const paidName of Object.keys(MCPIZE_PAID_TOOLS)) {
@@ -174,7 +183,7 @@ test('POST /mcp tools/list exposes all 21 Grade-A tools with complete schemas & 
   }
 });
 
-test('mcpize.yaml pricing manifest strictly matches 19 paid tools and EIP-55 recipient', () => {
+test('mcpize.yaml pricing manifest strictly matches 22 paid tools and EIP-55 recipient', () => {
   const yamlText = fs.readFileSync(path.join(PROJECT_ROOT, 'mcpize.yaml'), 'utf-8');
   assert.match(yamlText, /^version:\s*1\b/m);
   assert.match(yamlText, /^runtime:\s*typescript\b/m);
@@ -186,9 +195,9 @@ test('mcpize.yaml pricing manifest strictly matches 19 paid tools and EIP-55 rec
   const pricedNames = [...yamlText.matchAll(/^\s*-\s*name:\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*$/gm)].map((m) => m[1]);
   const prices = [...yamlText.matchAll(/^\s*price:\s*"([0-9.]+)"\s*$/gm)].map((m) => Number(m[1]));
 
-  assert.equal(pricedNames.length, 19, 'Expected exactly 19 paid tools in mcpize.yaml');
-  assert.equal(prices.length, 19, 'Expected 19 quoted string prices in mcpize.yaml');
-  assert.equal(new Set(pricedNames).size, 19, 'Duplicate paid tool names in mcpize.yaml');
+  assert.equal(pricedNames.length, 22, 'Expected exactly 22 paid tools in mcpize.yaml');
+  assert.equal(prices.length, 22, 'Expected 22 quoted string prices in mcpize.yaml');
+  assert.equal(new Set(pricedNames).size, 22, 'Duplicate paid tool names in mcpize.yaml');
   assert.ok(!pricedNames.includes('list_gateway_capabilities'), 'Free tool must not be priced');
   assert.ok(!pricedNames.includes('webin_free_sample'), 'Free tool must not be priced');
 
@@ -204,11 +213,11 @@ test('FREE tool: list_gateway_capabilities returns catalog and supports filterin
   const full = await callTool('list_gateway_capabilities', { includeSchemas: false }, 10);
   assert.equal(full.ok, true);
   assert.equal(full.free, true);
-  assert.equal(full.version, '2.8.0');
-  assert.equal(full.summary.totalMcpTools, 21);
+  assert.equal(full.version, '2.9.0');
+  assert.equal(full.summary.totalMcpTools, 24);
   assert.equal(full.summary.freeMcpTools, 2);
-  assert.equal(full.summary.paidMcpTools, 19);
-  assert.equal(full.summary.underlyingCapabilitiesTotal, 41);
+  assert.equal(full.summary.paidMcpTools, 22);
+  assert.equal(full.summary.underlyingCapabilitiesTotal, 44);
   assert.equal(full.billing.x402.recipient, BASE_RECIPIENT_EIP55);
 
   const filtered = await callTool('list_gateway_capabilities', { category: 'security', maxPriceUsd: 0.01, includeSchemas: false }, 11);
@@ -575,4 +584,272 @@ test('v2.8.0 tool: webin_structured_web_extract rejects SSRF private IPs and ext
   assert.equal(swePreview.dataset, 'structured-web-extract');
   assert.equal(swePreview.sample.ok, true);
   assert.ok(swePreview.sample.title);
+});
+
+test('v2.9.0 unit: #17 origin auth pass-through, 402 -> preview fallback, Stripe merge & input validation', async () => {
+  const seenCalls = [];
+  const mockFetch = async (url, init = {}) => {
+    seenCalls.push({ url, headers: init.headers || {} });
+    const u = new URL(url);
+
+    // Simulate paid route returning 200 when valid key is passed, 402 when rejected
+    if (u.pathname === '/v1/status/ai-failover') {
+      if (init.headers?.['X-Webin-Api-Key'] === 'TEST_VALID_KEY') {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            routingVerdict: 'FAILOVER_RECOMMENDED',
+            recommendedLlmProvider: 'anthropic',
+            fallbackLlmProvider: 'openai',
+            llmHealth: {
+              openai: { statusVerdict: 'MINOR_OUTAGE', activeIncidentCount: 1 },
+              anthropic: { statusVerdict: 'HEALTHY', activeIncidentCount: 0 },
+            },
+            vendors: [
+              { slug: 'openai', name: 'OpenAI', statusVerdict: 'MINOR_OUTAGE', activeIncidentCount: 1, description: 'Partial outage' },
+              { slug: 'anthropic', name: 'Anthropic', statusVerdict: 'HEALTHY', activeIncidentCount: 0, description: 'Operational' },
+            ],
+            routingAdvice: { summary: 'Route to Anthropic', actions: ['Route to Anthropic'] },
+            fetchedAt: '2026-12-15T04:00:00Z',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({ error: 'Payment Required' }), { status: 402 });
+    }
+
+    if (u.pathname === '/v1/preview/status/ai-failover') {
+      return new Response(
+        JSON.stringify({
+          preview: true,
+          data: {
+            ok: true,
+            routingVerdict: 'ALL_PRIMARY_HEALTHY',
+            recommendedLlmProvider: 'openai',
+            fallbackLlmProvider: 'anthropic',
+            vendors: [
+              { slug: 'openai', name: 'OpenAI', statusVerdict: 'HEALTHY', activeIncidentCount: 0, description: 'Operational' },
+              { slug: 'anthropic', name: 'Anthropic', statusVerdict: 'HEALTHY', activeIncidentCount: 0, description: 'Operational' },
+            ],
+            routingAdvice: { summary: 'Both healthy', actions: ['Both healthy'] },
+            fetchedAt: '2026-12-15T04:00:00Z',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (u.pathname === '/v1/status/vendor' || u.pathname === '/v1/preview/status/vendor') {
+      const payload = {
+        ok: true,
+        vendor: { slug: 'stripe', name: 'Stripe', category: 'payments', statusPageUrl: 'https://www.stripestatus.com' },
+        statusVerdict: 'MINOR_OUTAGE',
+        indicator: 'minor',
+        description: 'Webhook delays',
+        activeIncidents: [{ name: 'Delayed webhook delivery', status: 'investigating', impact: 'minor', updatedAt: '2026-12-15T04:00:00Z' }],
+        degradedComponents: [{ name: 'Webhooks', status: 'degraded_performance' }],
+        scheduledMaintenances: [],
+      };
+      return new Response(
+        JSON.stringify(u.pathname.includes('/preview/') ? { preview: true, data: payload } : payload),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (u.pathname === '/v1/preview/status/stack-health') {
+      return new Response(
+        JSON.stringify({
+          preview: true,
+          data: {
+            ok: true,
+            availabilityScore: 92,
+            blastRadiusTier: 'AMBER',
+            totalChecked: 3,
+            healthyCount: 2,
+            affectedCount: 1,
+            affectedVendors: [{ slug: 'openai', name: 'OpenAI', statusVerdict: 'MINOR_OUTAGE' }],
+            totalActiveIncidents: 1,
+            totalDegradedComponents: 2,
+            vendors: [],
+            alertSummary: { severity: 'warning', title: 'AMBER' },
+            previewTruncated: true,
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (u.pathname === '/v1/preview/status/internet-outages') {
+      return new Response(
+        JSON.stringify({
+          preview: true,
+          data: {
+            ok: true,
+            globalStabilityTier: 'ELEVATED',
+            windowHours: 12,
+            entityTypeFilter: 'country',
+            degradedUpstream: false,
+            totalAlertsFetched: 10,
+            returnedCount: 1,
+            summary: { criticalCount: 1, warningCount: 0, normalCount: 9, affectedCountriesCount: 1, affectedAsnsCount: 0 },
+            affectedCountries: ['SG'],
+            affectedAsns: [],
+            alerts: [{ entityType: 'country', entityCode: 'SG', severity: 'CRITICAL', dropPct: 78.2 }],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (u.pathname === '/v1/preview/status/incidents-feed') {
+      return new Response(
+        JSON.stringify({
+          preview: true,
+          data: {
+            ok: true,
+            category: 'ai',
+            vendorsScanned: 2,
+            vendorsReachable: 2,
+            vendorsWithActiveIncidents: 1,
+            totalActiveIncidents: 1,
+            returnedCount: 1,
+            severityBreakdown: { critical: 0, major: 0, minor: 1, maintenance: 0 },
+            degradedVendors: [{ slug: 'openai', name: 'OpenAI', statusVerdict: 'MINOR_OUTAGE' }],
+            incidents: [{ vendorSlug: 'openai', title: 'Elevated API latency', severity: 'minor' }],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(JSON.stringify({ error: 'Not Found' }), { status: 404 });
+  };
+
+  // 1. Authenticated origin key mode + Stripe merge upgrades verdict to MULTI_VENDOR_DEGRADED
+  const authFailover = await checkAiLlmFailover(
+    { preferred_llm: 'anthropic', includeStripe: true },
+    { fetchImpl: mockFetch, gatewayUrl: 'https://mock-status.test', apiKey: 'TEST_VALID_KEY', bypassCache: true }
+  );
+  assert.equal(authFailover.ok, true);
+  assert.equal(authFailover.upstream.authMode, 'origin-api-key');
+  assert.equal(authFailover.upstream.stripeIncluded, true);
+  assert.equal(authFailover.recommendedLlmProvider, 'anthropic');
+  assert.equal(authFailover.routingVerdict, 'MULTI_VENDOR_DEGRADED');
+  assert.equal(authFailover.degradedCount, 2);
+  assert.ok(authFailover.routingAdvice.actions.some((a) => /Stripe/i.test(a)));
+
+  // 2. Rejected/expired key (HTTP 402) automatically falls back to /v1/preview/status/*
+  const fallbackRes = await fetchCloudStatusEndpoint({
+    paidPath: '/v1/status/ai-failover',
+    previewPath: '/v1/preview/status/ai-failover',
+    queryParams: { preferred_llm: 'openai' },
+    gatewayUrl: 'https://mock-status.test',
+    apiKey: 'EXPIRED_KEY',
+    fetchImpl: mockFetch,
+  });
+  assert.equal(fallbackRes.authMode, 'preview-fallback');
+  assert.equal(fallbackRes.data.recommendedLlmProvider, 'openai');
+
+  // 3. Stack health & global outages unit contract
+  const stackRes = await checkCloudStackHealth(
+    { vendors: 'openai,anthropic,stripe' },
+    { fetchImpl: mockFetch, gatewayUrl: 'https://mock-status.test', apiKey: '', bypassCache: true }
+  );
+  assert.equal(stackRes.ok, true);
+  assert.equal(stackRes.availabilityScore, 92);
+  assert.equal(stackRes.blastRadiusTier, 'AMBER');
+
+  const globalRes = await checkGlobalInternetOutages(
+    { hours: 12, limit: 5, entity_type: 'country', category: 'ai', includeVendorIncidents: true },
+    { fetchImpl: mockFetch, gatewayUrl: 'https://mock-status.test', apiKey: '', bypassCache: true }
+  );
+  assert.equal(globalRes.ok, true);
+  assert.equal(globalRes.globalStabilityTier, 'ELEVATED');
+  assert.equal(globalRes.cloudVendorIncidents.totalActiveIncidents, 1);
+
+  // 4. Input validation errors map to statusCode 400 (JSON-RPC -32602)
+  await assert.rejects(
+    () => checkAiLlmFailover({ preferred_llm: 'invalid-llm' }, { fetchImpl: mockFetch, bypassCache: true }),
+    (err) => err.statusCode === 400
+  );
+  await assert.rejects(
+    () => checkCloudStackHealth({ vendors: 'v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11' }, { fetchImpl: mockFetch, bypassCache: true }),
+    (err) => err.statusCode === 400
+  );
+  await assert.rejects(
+    () => checkGlobalInternetOutages({ hours: 999 }, { fetchImpl: mockFetch, bypassCache: true }),
+    (err) => err.statusCode === 400
+  );
+  assert.ok(seenCalls.length >= 6);
+});
+
+test('v2.9.0 live contract: #17 Cloud/AI Outage Radar & AI Failover MCP tools + free previews', { timeout: 35000 }, async () => {
+  // 1. Live webin_ai_llm_failover_check over MCP JSON-RPC
+  const failover = await callTool(
+    'webin_ai_llm_failover_check',
+    { preferred_llm: 'anthropic', includeStripe: true },
+    80
+  );
+  assert.equal(failover.ok, true);
+  assert.equal(failover.tool, 'webin_ai_llm_failover_check');
+  assert.ok(['anthropic', 'openai'].includes(failover.recommendedLlmProvider));
+  assert.ok(['anthropic', 'openai'].includes(failover.fallbackLlmProvider));
+  assert.notEqual(failover.recommendedLlmProvider, failover.fallbackLlmProvider);
+  assert.ok(['ALL_PRIMARY_HEALTHY', 'FAILOVER_RECOMMENDED', 'MULTI_VENDOR_DEGRADED'].includes(failover.routingVerdict));
+  assert.ok(failover.totalVendorsChecked >= 6, `Expected >=6 vendors checked, got ${failover.totalVendorsChecked}`);
+  const slugs = new Set(failover.vendors.map((v) => v.slug));
+  for (const requiredVendor of ['openai', 'anthropic', 'cloudflare', 'github', 'vercel']) {
+    assert.ok(slugs.has(requiredVendor), `Missing vendor ${requiredVendor} in failover check`);
+  }
+  assert.ok(typeof failover.routingAdvice?.summary === 'string' && failover.routingAdvice.summary.length > 10);
+
+  // 2. Live webin_cloud_stack_health over MCP JSON-RPC
+  const stack = await callTool(
+    'webin_cloud_stack_health',
+    { vendors: 'openai,anthropic,stripe,github,cloudflare,vercel' },
+    81
+  );
+  assert.equal(stack.ok, true);
+  assert.equal(stack.tool, 'webin_cloud_stack_health');
+  assert.ok(typeof stack.availabilityScore === 'number' && stack.availabilityScore >= 0 && stack.availabilityScore <= 100);
+  assert.ok(['GREEN', 'AMBER', 'RED'].includes(stack.blastRadiusTier));
+  assert.equal(stack.totalChecked, 6);
+  assert.ok(Array.isArray(stack.vendors) && stack.vendors.length === 6);
+  assert.ok(stack.alertSummary?.slackMarkdown && stack.alertSummary?.pagerDutySummary);
+
+  // 3. Live webin_global_internet_outages over MCP JSON-RPC (IODA v2 + 20-vendor live incidents)
+  const outages = await callTool(
+    'webin_global_internet_outages',
+    { hours: 24, limit: 5, entity_type: 'all', category: 'all', includeVendorIncidents: true },
+    82
+  );
+  assert.equal(outages.ok, true);
+  assert.equal(outages.tool, 'webin_global_internet_outages');
+  assert.ok(['STABLE', 'ELEVATED', 'MAJOR_DISRUPTION', 'UNKNOWN'].includes(outages.globalStabilityTier));
+  assert.ok(Array.isArray(outages.alerts));
+  assert.ok(outages.cloudVendorIncidents && outages.cloudVendorIncidents.vendorsScanned === 20);
+  assert.ok(outages.cloudVendorIncidents.vendorsReachable >= 15);
+  assert.ok(Array.isArray(outages.cloudVendorIncidents.incidents));
+
+  // 4. Bad input returns JSON-RPC -32602
+  const badVendorRes = await mcpPost(
+    {
+      jsonrpc: '2.0',
+      id: 83,
+      method: 'tools/call',
+      params: { name: 'webin_cloud_stack_health', arguments: { vendors: 'nonexistent-vendor-xyz' } },
+    },
+    activeSessionId ? { 'Mcp-Session-Id': activeSessionId } : {}
+  );
+  assert.equal(badVendorRes.status, 200);
+  assert.equal(badVendorRes.json?.error?.code, -32602);
+
+  // 5. Free preview datasets for all 3 v2.9.0 tools
+  for (const ds of ['ai-llm-failover', 'cloud-stack-health', 'global-internet-outages']) {
+    const prev = await callTool('webin_free_sample', { dataset: ds }, 84);
+    assert.equal(prev.preview, true);
+    assert.equal(prev.free, true);
+    assert.equal(prev.dataset, ds);
+    assert.equal(prev.sample.ok, true);
+  }
 });
