@@ -3,10 +3,10 @@ import { withTtlCache } from './ttl_cache.js';
 export const DEFAULT_CLOUD_STATUS_GATEWAY_URL =
   'https://webinstudio-cloud-status-api.thenthenthen.workers.dev';
 
-const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_TIMEOUT_MS = 22000;
 const CACHE_TTL_SECONDS = 30;
 const USER_AGENT =
-  'WebinStudio-MCPize-Server/2.9.0 (+https://mcpize.com/mcp/webin-intelligence-security-suite; support@webinstudio.co.kr)';
+  'WebinStudio-MCPize-Server/2.10.0 (+https://mcpize.com/mcp/webin-intelligence-security-suite; support@webinstudio.co.kr)';
 
 export const SUPPORTED_CLOUD_VENDORS = [
   'openai',

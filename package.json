@@ -1,7 +1,7 @@
 {
   "name": "webin-mcpize-intel-server",
-  "version": "2.9.0",
-  "description": "Webin Studio Dual-Rail Paid MCP Intelligence Server for MCPize (24 keyless AI failover, cloud outage radar, atomic guardrail, structured web JSON, DeFi/onchain, OSV, and B2B intelligence tools)",
+  "version": "2.10.0",
+  "description": "Webin Studio Dual-Rail Paid MCP Intelligence Server for MCPize (28 keyless SEC 13F QoQ diff, Form 4 C-suite buys, SecurityHeaders.com drop-in & 20-URL CI batch, AI failover, cloud outage radar, atomic guardrail, structured web JSON, DeFi/onchain, OSV, and B2B intelligence tools)",
   "type": "module",
   "main": "dist/index.js",
   "author": "Webin Studio <support@webinstudio.co.kr>",

@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.webinstudio-plugins/webin-mcpize-intel-server",
-  "title": "Webin AI Failover, Outage Radar, Guardrail & DeFi MCP Suite",
-  "description": "24 keyless AI failover, outage radar, guardrail, web JSON & DeFi MCP tools (Free-$79/mo or USDC).",
+  "title": "Webin SEC 13F/Form 4, SecurityHeaders, AI Failover & Guardrail MCP",
+  "description": "28 keyless SEC 13F/Form 4, SecurityHeaders, AI failover, guardrail & DeFi MCP tools (Free-$79/mo).",
   "repository": {
     "url": "https://github.com/webinstudio-plugins/webin-mcpize-intel-server",
     "source": "github"
   },
-  "version": "2.9.0",
+  "version": "2.10.0",
   "websiteUrl": "https://mcpize.com/mcp/webin-intelligence-security-suite",
   "remotes": [
     {

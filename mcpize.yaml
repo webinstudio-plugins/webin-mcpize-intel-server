@@ -1,6 +1,6 @@
 version: 1
 name: webin-mcpize-intel-server
-description: "24 keyless Cloud/AI outage radar, LLM failover routing, atomic AI security guardrails, structured web JSON extraction, DeFi/onchain analytics, OSV vulnerability, and B2B intelligence MCP tools by Webin Studio."
+description: "28 keyless SEC EDGAR 13F QoQ diff & Form 4 buys, SecurityHeaders.com drop-in & 20-URL CI batch, Cloud/AI outage radar, LLM failover routing, atomic AI security guardrails, structured web JSON extraction, DeFi/onchain analytics, OSV vulnerability, and B2B intelligence MCP tools by Webin Studio."
 runtime: typescript
 entry: src/index.ts
 
@@ -22,6 +22,18 @@ pricing:
   recipient: "0xBCb931F98F736BDa1896644D34Be817CDDE63887"
   asset: usdc
   tools:
+    - name: sec_13f_qoq_diff
+      price: "0.025"
+      description: "CUSIP-deduplicated Form 13F-HR quarter-over-quarter institutional portfolio diff (D1-cached) for Berkshire Hathaway (0001067983), 30+ hedge fund managers, or any 10-digit SEC CIK."
+    - name: sec_form4_insider_buys
+      price: "0.02"
+      description: "High-signal C-suite & Director SEC Form 4 open-market buys feed strictly filtered to transactionCode=P >= $250,000 USD (zero RSU/option/10b5-1 noise, D1-cached)."
+    - name: security_headers_compat
+      price: "0.01"
+      description: "Drop-in replacement for SecurityHeaders.com (April 2026 sunset) grading all 6 canonical headers + leak checks (A+..F) with copy-paste Nginx, Cloudflare Workers, Vercel & Next.js fixes."
+    - name: security_headers_batch
+      price: "0.025"
+      description: "CI/CD batch HTTP security headers gate auditing up to 20 public URLs in parallel against all 6 canonical headers + leak checks with configurable minGrade pass/fail gate."
     - name: webin_ai_llm_failover_check
       price: "0.01"
       description: "Live AI/Cloud stack health & automated LLM failover router probing OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel & Supabase with instant recommendedLlmProvider routing."

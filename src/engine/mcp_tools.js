@@ -55,6 +55,13 @@ import {
   checkGlobalInternetOutages,
 } from './cloud_status_v29.js';
 import {
+  VALID_SECURITY_GRADES,
+  checkSecurityHeadersBatch,
+  checkSecurityHeadersCompat,
+  getSec13FQoqDiff,
+  getSecForm4InsiderBuys,
+} from './sec_asm_v210.js';
+import {
   PREVIEW_DATASET_MAP,
   executeFreePreview,
   normalizePreviewDataset,
@@ -84,17 +91,22 @@ export const FREE_PREVIEW_MCP_TOOL = 'webin_free_sample';
 export const CATALOG_CAPABILITIES_MCP_TOOL = 'list_gateway_capabilities';
 
 export const MCP_SERVER_INSTRUCTIONS = [
-  `Webin Studio Intelligence MCP Server (${SERVER_NAME} v${SERVER_VERSION}) exposes 24 Grade-A read-only MCP tools (2 FREE + 22 paid) covering 44 real-time intelligence, Cloud/AI outage radar & LLM failover, atomic LLM guardrail, structured web extraction, DeFi/onchain, verification, and B2B research capabilities — zero external API keys required.`,
-  '1) FREE TOOLS: Call `list_gateway_capabilities` for the full 44-capability catalog, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), and input schemas. Call `webin_free_sample` to inspect a capped live preview of any of the 44 datasets before invoking paid tools.',
-  '2) v2.9.0 CLOUD/AI OUTAGE RADAR & LLM FAILOVER TOOLS ($0.01 USDC or subscription): `webin_ai_llm_failover_check` (live OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel & Supabase health with instant `recommendedLlmProvider` failover routing), `webin_cloud_stack_health` (custom 1-10 vendor stack availability score 0-100, GREEN/AMBER/RED blast radius & Slack/PagerDuty alert summaries across 20 tier-1 providers), and `webin_global_internet_outages` (Georgia Tech IODA API v2 BGP/ASN global internet disruption radar + 20-vendor live incidents feed).',
-  '3) v2.8.0 FLAGSHIP GUARDRAIL & WEB EXTRACT TOOLS ($0.01 USDC or subscription): `webin_llm_guardrail_batch` (<2ms atomic firewall combining prompt injection, Unicode Tag Block decoding, 38+ secrets/PII redaction, inline URL SSRF/phishing, and SQL read-only lint in one call) and `webin_structured_web_extract` (SSRF-safe schema-driven webpage JSON extractor returning typed HTML tables, prices, JSON-LD, OpenGraph, contacts, semantic/CSS fields & clean Markdown).',
-  '4) EDGE SECURITY GUARDRAILS (<1ms local CPU, zero outbound network, $0.01 USDC or included in subscription): `prompt_injection_unicode_firewall`, `url_phishing_ssrf_safety_check`, `llm_json_repair_and_validate`, `pii_secret_redactor`, `sql_and_jwt_security_guard` (mode="sql"|"jwt"), and `mcp_and_regex_security_audit` (mode="mcp_config"|"regex_redos"|"dependencies").',
-  '5) LIVE WEB, DEVOPS & SECURITY AUDITS ($0.01 USDC or subscription): `url_to_clean_markdown`, `domain_dns_email_security_audit`, `github_repo_due_diligence`, and `package_osv_risk_brief`.',
-  '6) MULTI-MODE LIVE INTELLIGENCE ROUTERS ($0.01 USDC or subscription): `realtime_market_onchain_intel` (token_risk, evm_gas, funding_pulse, crypto_news, fx_stablecoin), `live_web_verify_and_lookup` (email_verify, weather_alerts, domain_rdap, sec_ofac), `webin_defi_prediction_intel` (prediction_odds, defi_yield, solana_wallet, ens_basename, evm_tx_decode), and `webin_research_osv_infra_intel` (web_batch_extract, tech_research, osv_vuln, ip_asn_intel, github_releases).',
-  '7) PREMIUM B2B & MARKET INTELLIGENCE ($0.02-$0.04 USDC or subscription): `ai_model_mcp_security_intel` ($0.02), `saas_pricing_changelog_monitor` ($0.03), and `kr_corporate_public_signals` ($0.04).',
+  `Webin Studio Intelligence MCP Server (${SERVER_NAME} v${SERVER_VERSION}) exposes 28 Grade-A read-only MCP tools (2 FREE + 26 paid) covering 48 real-time intelligence, SEC EDGAR 13F QoQ diff & Form 4 C-suite buys, SecurityHeaders.com drop-in & 20-URL CI batch, Cloud/AI outage radar & LLM failover, atomic LLM guardrail, structured web extraction, DeFi/onchain, verification, and B2B research capabilities — zero external API keys required.`,
+  '1) FREE TOOLS: Call `list_gateway_capabilities` for the full 48-capability catalog, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), and input schemas. Call `webin_free_sample` to inspect a capped live preview of any of the 48 datasets before invoking paid tools.',
+  '2) v2.10.0 SEC EDGAR & SECURITYHEADERS.COM DROP-IN TOOLS ($0.01-$0.025 USDC or subscription): `sec_13f_qoq_diff` (CUSIP-deduped Form 13F-HR QoQ institutional diff, D1-cached), `sec_form4_insider_buys` (high-signal C-suite Form 4 Code P open-market buys >= $250k, D1-cached), `security_headers_compat` (April 2026 SecurityHeaders.com sunset drop-in + Nginx/CF/Vercel/Next.js fixes), and `security_headers_batch` (20-URL parallel CI/CD headers gate).',
+  '3) v2.9.0 CLOUD/AI OUTAGE RADAR & LLM FAILOVER TOOLS ($0.01 USDC or subscription): `webin_ai_llm_failover_check` (live OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel & Supabase health with instant `recommendedLlmProvider` failover routing), `webin_cloud_stack_health` (custom 1-10 vendor stack availability score 0-100, GREEN/AMBER/RED blast radius & Slack/PagerDuty alert summaries across tier-1 providers), and `webin_global_internet_outages` (Georgia Tech IODA API v2 BGP/ASN global internet disruption radar + live vendor incidents feed).',
+  '4) v2.8.0 FLAGSHIP GUARDRAIL & WEB EXTRACT TOOLS ($0.01 USDC or subscription): `webin_llm_guardrail_batch` (<2ms atomic firewall combining prompt injection, Unicode Tag Block decoding, 38+ secrets/PII redaction, inline URL SSRF/phishing, and SQL read-only lint in one call) and `webin_structured_web_extract` (SSRF-safe schema-driven webpage JSON extractor returning typed HTML tables, prices, JSON-LD, OpenGraph, contacts, semantic/CSS fields & clean Markdown).',
+  '5) EDGE SECURITY GUARDRAILS (<1ms local CPU, zero outbound network, $0.01 USDC or included in subscription): `prompt_injection_unicode_firewall`, `url_phishing_ssrf_safety_check`, `llm_json_repair_and_validate`, `pii_secret_redactor`, `sql_and_jwt_security_guard` (mode="sql"|"jwt"), and `mcp_and_regex_security_audit` (mode="mcp_config"|"regex_redos"|"dependencies").',
+  '6) LIVE WEB, DEVOPS & SECURITY AUDITS ($0.01 USDC or subscription): `url_to_clean_markdown`, `domain_dns_email_security_audit`, `github_repo_due_diligence`, and `package_osv_risk_brief`.',
+  '7) MULTI-MODE LIVE INTELLIGENCE ROUTERS ($0.01 USDC or subscription): `realtime_market_onchain_intel` (token_risk, evm_gas, funding_pulse, crypto_news, fx_stablecoin), `live_web_verify_and_lookup` (email_verify, weather_alerts, domain_rdap, sec_ofac), `webin_defi_prediction_intel` (prediction_odds, defi_yield, solana_wallet, ens_basename, evm_tx_decode), and `webin_research_osv_infra_intel` (web_batch_extract, tech_research, osv_vuln, ip_asn_intel, github_releases).',
+  '8) PREMIUM B2B & MARKET INTELLIGENCE ($0.02-$0.04 USDC or subscription): `ai_model_mcp_security_intel` ($0.02), `saas_pricing_changelog_monitor` ($0.03), and `kr_corporate_public_signals` ($0.04).',
 ].join('\n');
 
 const ALL_PREVIEW_DATASETS = [
+  'sec-13f-qoq-diff',
+  'sec-form4-insider-buys',
+  'security-headers-compat',
+  'security-headers-batch',
   'ai-llm-failover',
   'cloud-stack-health',
   'global-internet-outages',
@@ -146,7 +158,7 @@ export function getMcpToolDefinitions() {
     {
       name: CATALOG_CAPABILITIES_MCP_TOOL,
       description:
-        'Returns a FREE structured discovery catalog of all 24 MCP tools and 44 underlying intelligence capabilities, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), latency tiers, and input schemas. Call first to discover tools or filter by category or maxPriceUsd.',
+        'Returns a FREE structured discovery catalog of all 28 MCP tools and 48 underlying intelligence capabilities, MCPize dual-rail pricing (Stripe Free $0 / Pro $9 / Team $29 / Scale $79 + Base Mainnet USDC x402), latency tiers, and input schemas. Call first to discover tools or filter by category or maxPriceUsd.',
       annotations: {
         title: 'List Capabilities, Pricing & Schemas (Free)',
         readOnlyHint: true,
@@ -179,7 +191,7 @@ export function getMcpToolDefinitions() {
     {
       name: FREE_PREVIEW_MCP_TOOL,
       description:
-        'Returns a FREE capped live preview sample of one dataset across all 44 capabilities so users and autonomous agents can inspect real structured response shapes before invoking paid tools.',
+        'Returns a FREE capped live preview sample of one dataset across all 48 capabilities so users and autonomous agents can inspect real structured response shapes before invoking paid tools.',
       annotations: {
         title: 'Webin Studio Free Live Sample Preview',
         readOnlyHint: true,
@@ -194,9 +206,146 @@ export function getMcpToolDefinitions() {
             type: 'string',
             enum: ALL_PREVIEW_DATASETS,
             default: 'token-risk-verdict',
-            description: 'Dataset slug to preview live for free (default: "token-risk-verdict"). Supports all 44 Webin Studio dataset slugs.',
+            description: 'Dataset slug to preview live for free (default: "token-risk-verdict"). Supports all 48 Webin Studio dataset slugs.',
           },
         },
+      },
+    },
+    {
+      name: 'sec_13f_qoq_diff',
+      description:
+        'CUSIP-deduplicated SEC Form 13F-HR quarter-over-quarter institutional portfolio diff backed by Cloudflare D1 snapshot caching. Compares the 2 most recent official SEC 13F-HR filings for Berkshire Hathaway (0001067983), 30+ built-in legendary hedge fund managers, or any 10-digit SEC CIK, returning newPositions, exitedPositions, increasedPositions, decreasedPositions, sharesDelta, pctChange, and valueDeltaUsd.',
+      annotations: {
+        title: 'SEC 13F-HR QoQ Institutional Portfolio Diff (D1-Cached)',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          cik: {
+            type: 'string',
+            default: '0001067983',
+            description: '10-digit SEC CIK (e.g. "0001067983" for Berkshire Hathaway) or built-in manager slug (berkshire, bridgewater, citadel, scion, pershing).',
+          },
+          manager: {
+            type: 'string',
+            description: 'Optional alias for cik (built-in manager slug or 10-digit SEC CIK).',
+          },
+          limit: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 200,
+            default: 50,
+            description: 'Maximum positions returned per QoQ diff bucket (1-200, default: 50).',
+          },
+        },
+      },
+    },
+    {
+      name: 'sec_form4_insider_buys',
+      description:
+        'High-signal C-suite & Director SEC Form 4 open-market stock purchase feed strictly filtered to transactionCode=P >= $250,000 USD (eliminating RSU grants, option exercises, tax withholdings, and 10b5-1 sales noise), backed by daily-refreshed Cloudflare D1 storage and live SEC EDGAR Form 4 XML parsing.',
+      annotations: {
+        title: 'SEC Form 4 C-Suite Open-Market Buys Feed (>= $250k)',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          minUsd: {
+            type: 'number',
+            minimum: 10000,
+            default: 250000,
+            description: 'Minimum open-market Code P purchase value in USD (default: 250000).',
+          },
+          ticker: {
+            type: 'string',
+            description: 'Optional US stock ticker filter (e.g. "INTC", "TFC", "CAT").',
+          },
+          days: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 730,
+            default: 365,
+            description: 'Lookback window in calendar days (1-730, default: 365).',
+          },
+          exclude10b51: {
+            type: 'boolean',
+            default: false,
+            description: 'Exclude 10b5-1 trading plan buys when true (default: false).',
+          },
+          limit: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 100,
+            default: 25,
+            description: 'Maximum insider buy signals to return (1-100, default: 25).',
+          },
+        },
+      },
+    },
+    {
+      name: 'security_headers_compat',
+      description:
+        'Drop-in replacement for SecurityHeaders.com (sunsetting April 2026). Grades all 6 canonical headers (Strict-Transport-Security, Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) plus bonus Server/X-Powered-By/COOP leak checks into A+..F grade, 0-100 score, pass/warn/fail breakdown, and copy-paste Nginx, Cloudflare Workers, Vercel (vercel.json), and Next.js (next.config.js) remediation snippets.',
+      annotations: {
+        title: 'SecurityHeaders.com Drop-In Grader & Framework Fixes',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          url: {
+            type: 'string',
+            default: 'https://stripe.com',
+            description: 'Public HTTPS URL to grade across all 6 canonical SecurityHeaders.com headers + leak checks (e.g. "https://stripe.com").',
+          },
+          domain: {
+            type: 'string',
+            description: 'Optional bare public FQDN alias if url is omitted (e.g. "stripe.com").',
+          },
+        },
+      },
+    },
+    {
+      name: 'security_headers_batch',
+      description:
+        'CI/CD batch HTTP security headers grader auditing 1 to 20 public URLs in parallel against all 6 canonical SecurityHeaders.com headers + info-leak checks with configurable minGrade pass/fail gate (ciPassed) and per-URL A+..F grades.',
+      annotations: {
+        title: 'CI/CD Batch Security Headers Gate (Up to 20 URLs)',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          urls: {
+            type: 'array',
+            items: { type: 'string' },
+            minItems: 1,
+            maxItems: 20,
+            default: ['https://stripe.com', 'https://github.com'],
+            description: 'Array of 1 to 20 public URLs to audit in parallel for CI/CD gating.',
+          },
+          minGrade: {
+            type: 'string',
+            enum: VALID_SECURITY_GRADES,
+            default: 'B',
+            description: 'Minimum required grade for ciPassed=true (A+, A, B, C, D, E, F; default: "B").',
+          },
+        },
+        required: ['urls'],
       },
     },
     {
@@ -1088,6 +1237,34 @@ export async function executeMcpTool(toolName, args = {}) {
       }
       return await executeFreePreview(normalizedDataset, { env: {} });
     }
+
+    case 'sec_13f_qoq_diff':
+      return await getSec13FQoqDiff({
+        cik: args.cik,
+        manager: args.manager,
+        limit: args.limit ?? 50,
+      });
+
+    case 'sec_form4_insider_buys':
+      return await getSecForm4InsiderBuys({
+        minUsd: args.minUsd ?? 250000,
+        ticker: args.ticker ?? '',
+        days: args.days ?? 365,
+        exclude10b51: args.exclude10b51 ?? false,
+        limit: args.limit ?? 25,
+      });
+
+    case 'security_headers_compat':
+      return await checkSecurityHeadersCompat({
+        url: args.url,
+        domain: args.domain,
+      });
+
+    case 'security_headers_batch':
+      return await checkSecurityHeadersBatch({
+        urls: args.urls,
+        minGrade: args.minGrade ?? 'B',
+      });
 
     case 'webin_ai_llm_failover_check':
       return await checkAiLlmFailover({

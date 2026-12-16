@@ -70,6 +70,12 @@ import {
   checkGlobalInternetOutages,
 } from './cloud_status_v29.js';
 import {
+  checkSecurityHeadersBatch,
+  checkSecurityHeadersCompat,
+  getSec13FQoqDiff,
+  getSecForm4InsiderBuys,
+} from './sec_asm_v210.js';
+import {
   BASE_MAINNET_CAIP2,
   BASE_RECIPIENT_EIP55,
   BASE_USDC_CONTRACT,
@@ -347,9 +353,42 @@ export const PREVIEW_DATASET_MAP = {
     title: 'Global Internet Outages Radar (IODA v2) & 20-Vendor Live Incidents (Free Live Preview)',
     previewPath: '/v1/preview/status/internet-outages',
   },
+  'sec-13f-qoq-diff': {
+    dataset: 'sec-13f-qoq-diff',
+    toolName: 'sec_13f_qoq_diff',
+    title: 'SEC 13F-HR CUSIP-Deduped QoQ Institutional Portfolio Diff (Free Live Preview)',
+    previewPath: '/v1/preview/sec/13f-qoq-diff',
+  },
+  'sec-form4-insider-buys': {
+    dataset: 'sec-form4-insider-buys',
+    toolName: 'sec_form4_insider_buys',
+    title: 'SEC Form 4 C-Suite Open-Market Buys Feed >= $250k (Free Live Preview)',
+    previewPath: '/v1/preview/sec/form4-insider-buys-feed',
+  },
+  'security-headers-compat': {
+    dataset: 'security-headers-compat',
+    toolName: 'security_headers_compat',
+    title: 'SecurityHeaders.com Drop-In Replacement Grader & Framework Fixes (Free Live Preview)',
+    previewPath: '/v1/preview/security-headers-compat',
+  },
+  'security-headers-batch': {
+    dataset: 'security-headers-batch',
+    toolName: 'security_headers_batch',
+    title: 'CI/CD 20-URL Batch Security Headers Gate (Free Live Preview)',
+    previewPath: '/v1/preview/security-headers-batch',
+  },
 };
 
 const DATASET_ALIASES = {
+  'sec-13f-qoq-diff': 'sec-13f-qoq-diff',
+  sec_13f_qoq_diff: 'sec-13f-qoq-diff',
+  'sec-form4-insider-buys': 'sec-form4-insider-buys',
+  sec_form4_insider_buys: 'sec-form4-insider-buys',
+  'sec-form4-insider-buys-feed': 'sec-form4-insider-buys',
+  'security-headers-compat': 'security-headers-compat',
+  security_headers_compat: 'security-headers-compat',
+  'security-headers-batch': 'security-headers-batch',
+  security_headers_batch: 'security-headers-batch',
   'ai-llm-failover': 'ai-llm-failover',
   ai_llm_failover: 'ai-llm-failover',
   ai_llm_failover_check: 'ai-llm-failover',
@@ -1678,6 +1717,69 @@ async function fetchGlobalInternetOutagesPreviewSample() {
   };
 }
 
+async function fetchSec13FQoqDiffPreviewSample() {
+  const raw = await getSec13FQoqDiff({ cik: '0001067983', limit: 3 });
+  return {
+    cacheable: Boolean(raw.ok),
+    sample: {
+      ...raw,
+      newPositions: (raw.newPositions || []).slice(0, 3),
+      exitedPositions: (raw.exitedPositions || []).slice(0, 3),
+      increasedPositions: (raw.increasedPositions || []).slice(0, 3),
+      decreasedPositions: (raw.decreasedPositions || []).slice(0, 3),
+      limitsApplied: {
+        previewCik: '0001067983',
+        maxPerBucket: 3,
+      },
+    },
+  };
+}
+
+async function fetchSecForm4InsiderBuysPreviewSample() {
+  const raw = await getSecForm4InsiderBuys({ minUsd: 250000, limit: 3 });
+  return {
+    cacheable: Boolean(raw.ok),
+    sample: {
+      ...raw,
+      signals: (raw.signals || []).slice(0, 3),
+      limitsApplied: {
+        minUsd: 250000,
+        maxSignals: 3,
+      },
+    },
+  };
+}
+
+async function fetchSecurityHeadersCompatPreviewSample() {
+  const raw = await checkSecurityHeadersCompat({ url: 'https://stripe.com' });
+  return {
+    cacheable: Boolean(raw.ok),
+    sample: {
+      ...raw,
+      limitsApplied: {
+        previewUrl: 'https://stripe.com',
+      },
+    },
+  };
+}
+
+async function fetchSecurityHeadersBatchPreviewSample() {
+  const raw = await checkSecurityHeadersBatch({
+    urls: ['https://stripe.com', 'https://github.com'],
+    minGrade: 'B',
+  });
+  return {
+    cacheable: Boolean(raw.ok),
+    sample: {
+      ...raw,
+      results: (raw.results || []).slice(0, 2),
+      limitsApplied: {
+        maxUrls: 2,
+      },
+    },
+  };
+}
+
 export async function executeFreePreview(
   rawDataset,
   { env = {}, gatewayOrigin = null, bypassCache = false, queryParams = null } = {}
@@ -1840,6 +1942,14 @@ export async function executeFreePreview(
       fetched = await fetchCloudStackHealthPreviewSample();
     } else if (dataset === 'global-internet-outages') {
       fetched = await fetchGlobalInternetOutagesPreviewSample();
+    } else if (dataset === 'sec-13f-qoq-diff') {
+      fetched = await fetchSec13FQoqDiffPreviewSample();
+    } else if (dataset === 'sec-form4-insider-buys') {
+      fetched = await fetchSecForm4InsiderBuysPreviewSample();
+    } else if (dataset === 'security-headers-compat') {
+      fetched = await fetchSecurityHeadersCompatPreviewSample();
+    } else if (dataset === 'security-headers-batch') {
+      fetched = await fetchSecurityHeadersBatchPreviewSample();
     } else {
       fetched = await fetchMcpConfigAuditPreviewSample({
         content: queryParams?.content,

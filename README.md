@@ -1,27 +1,36 @@
-# Webin Studio Intelligence MCP Server (`webin-mcpize-intel-server` v2.9.0)
+# Webin Studio Intelligence MCP Server (`webin-mcpize-intel-server` v2.10.0)
 
 [![CI](https://github.com/webinstudio-plugins/webin-mcpize-intel-server/actions/workflows/ci.yml/badge.svg)](https://github.com/webinstudio-plugins/webin-mcpize-intel-server/actions/workflows/ci.yml)
 [![MCP Protocol](https://img.shields.io/badge/MCP-Streamable%20HTTP%202025--11--25-blue)](https://modelcontextprotocol.io/)
-[![Version](https://img.shields.io/badge/version-2.9.0-emerald)](server.json)
+[![Version](https://img.shields.io/badge/version-2.10.0-emerald)](server.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**24 Grade-A, zero-API-key MCP tools** (2 free + 22 paid) powering **44 real-time intelligence, Cloud/AI/SaaS outage radar & LLM failover, atomic `<2ms` LLM guardrail, schema-driven structured web extraction, DeFi/onchain, OSV vulnerability, and B2B market research capabilities** — built for **MCPize** dual-rail monetization on Google Cloud Run.
+**28 Grade-A, zero-API-key MCP tools** (2 free + 26 paid) powering **48 real-time intelligence, SEC EDGAR 13F QoQ diff & Form 4 C-suite buys, SecurityHeaders.com drop-in & 20-URL CI batch, Cloud/AI/SaaS outage radar & LLM failover, atomic `<2ms` LLM guardrail, schema-driven structured web extraction, DeFi/onchain, OSV vulnerability, and B2B market research capabilities** — built for **MCPize** dual-rail monetization on Google Cloud Run.
 
 Published by **Webin Studio** (`웹인스튜디오`, Business Reg. `145-65-00656`).
 
 ---
 
-## Multi-Rail Pricing & Starter Kits (`v2.9.0`)
+## Multi-Rail Pricing & Starter Kits (`v2.10.0`)
 
 | Rail | Plans / Pricing | Ideal For | Link |
 | :--- | :--- | :--- | :--- |
 | **MCPize Stripe Subscriptions** | **Free `$0`** (`50 req/mo`) · **Pro `$9/mo`** · **Team `$29/mo`** · **Scale `$79/mo`** | Claude Desktop, Cursor, VS Code, Windsurf & team seats | [MCPize Storefront](https://mcpize.com/mcp/webin-intelligence-security-suite) |
 | **Base Mainnet USDC (`x402`)** | **`$0.01–$0.04` USDC/call** on Base (`eip155:8453`), zero accounts or keys | Autonomous AI agents paying per call (`0xBCb931F98F736BDa1896644D34Be817CDDE63887`) | [x402 Gateway](https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/) |
-| **Polar `$19/mo` REST Pro API Key** | **`$19/mo`** flat card subscription (`X-Webin-Api-Key: WEBIN_API_...`) across all 13 gateways / 118 REST APIs | Backend microservices, CI pipelines & high-throughput REST callers | [Polar Pro Checkout](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) |
+| **Polar `$19/mo` REST Pro API Key** | **`$19/mo`** flat card subscription (`X-Webin-Api-Key: WEBIN_API_...`) across all 13 gateways / 122 REST APIs | Backend microservices, CI pipelines & high-throughput REST callers | [Polar Pro Checkout](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) |
 | **1-Click Integration Templates** | Open-source MIT starter kits (Claude, Cursor, VS Code, LangGraph, CrewAI, OpenAI Agents SDK) | Copy-paste setup in `<60 seconds` | [`webin-mcp-starter-kits`](https://github.com/webinstudio-plugins/webin-mcp-starter-kits) |
 
-- **Zero Double-Charging:** Billing is enforced exclusively at the MCPize Gateway before forwarding `POST /mcp` (`tools/call`) to this server. All 24 tools execute directly inside Node 20+ using keyless local guardrails, our `#17` Cloud Status Edge Gateway, and public upstream APIs (`$0/mo` external key overhead).
-- **Try Free First:** `list_gateway_capabilities` and `webin_free_sample` are **FREE** (omitted from `pricing.tools` in `mcpize.yaml`) so anyone can inspect the full 44-capability schema catalog and live dataset samples before spending a cent.
+- **Zero Double-Charging:** Billing is enforced exclusively at the MCPize Gateway before forwarding `POST /mcp` (`tools/call`) to this server. All 28 tools execute directly inside Node 20+ using keyless local guardrails, our `#6` SEC EDGAR / `#15` Web ASM / `#17` Cloud Status Edge Gateways, and public upstream APIs (`$0/mo` external key overhead).
+- **Try Free First:** `list_gateway_capabilities` and `webin_free_sample` are **FREE** (omitted from `pricing.tools` in `mcpize.yaml`) so anyone can inspect the full 48-capability schema catalog and live dataset samples before spending a cent.
+
+---
+
+## What's New in `v2.10.0` (`#6` SEC EDGAR v1.1.0 & `#15` SecurityHeaders.com Drop-In v1.1.0)
+
+1. **`sec_13f_qoq_diff` (`$0.025 USDC` or Subscription):** CUSIP-deduplicated Form 13F-HR quarter-over-quarter institutional portfolio diff backed by Cloudflare D1 snapshot caching (`newPositions`, `exitedPositions`, `increasedPositions`, `decreasedPositions`, `sharesDelta`, `pctChange`, `valueDeltaUsd`) for Berkshire Hathaway (`0001067983`), 30+ legendary hedge fund managers, or any 10-digit SEC CIK.
+2. **`sec_form4_insider_buys` (`$0.02 USDC` or Subscription):** Zero-noise C-suite & Director open-market Form 4 stock purchases strictly filtered to `transactionCode=P >= $250,000 USD` (D1-cached + live XML parsing).
+3. **`security_headers_compat` (`$0.01 USDC` or Subscription):** April 2026 SecurityHeaders.com sunset drop-in replacement grading all 6 canonical headers + leak checks (`A+`–`F`) with copy-paste Nginx, Cloudflare Workers, Vercel (`vercel.json`), and Next.js (`next.config.js`) fixes.
+4. **`security_headers_batch` (`$0.025 USDC` or Subscription):** CI/CD batch HTTP security headers grader auditing up to 20 URLs in parallel with configurable `minGrade` (`ciPassed`).
 
 ---
 

@@ -7,7 +7,7 @@
  */
 
 export const SERVER_NAME = 'webin-mcpize-intel-server';
-export const SERVER_VERSION = '2.9.0';
+export const SERVER_VERSION = '2.10.0';
 export const PUBLISHER_NAME = 'Webin Studio';
 export const PUBLISHER_FULL = 'Webin Studio (웹인스튜디오, 145-65-00656)';
 export const SUPPORT_EMAIL = 'support@webinstudio.co.kr';
@@ -21,11 +21,31 @@ export const BASE_USDC_CONTRACT = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 export const BASE_RECIPIENT_EIP55 = '0xBCb931F98F736BDa1896644D34Be817CDDE63887';
 
 /**
- * Exact 22 paid MCP tools synchronized with `mcpize.yaml` (`pricing.tools`).
+ * Exact 26 paid MCP tools synchronized with `mcpize.yaml` (`pricing.tools`).
  * The 2 discovery/preview tools (`list_gateway_capabilities` and `webin_free_sample`)
  * are intentionally FREE and omitted from `pricing.tools`.
  */
 export const MCPIZE_PAID_TOOLS = {
+  sec_13f_qoq_diff: {
+    priceUsdc: '0.025',
+    priceUsd: 0.025,
+    description: 'CUSIP-deduplicated Form 13F-HR quarter-over-quarter institutional portfolio diff (D1-cached) returning newPositions, exitedPositions, increasedPositions, decreasedPositions, sharesDelta, pctChange & valueDeltaUsd for Berkshire Hathaway (0001067983), 30+ legendary managers, or any 10-digit SEC CIK.',
+  },
+  sec_form4_insider_buys: {
+    priceUsdc: '0.02',
+    priceUsd: 0.02,
+    description: 'High-signal C-suite & Director SEC Form 4 open-market purchase feed strictly filtered to transactionCode=P >= $250,000 USD (zero RSU/option/10b5-1 noise), backed by daily-refreshed D1 storage and live SEC EDGAR XML parsing.',
+  },
+  security_headers_compat: {
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: 'Drop-in REST/MCP replacement for SecurityHeaders.com (sunsetting April 2026) grading all 6 canonical headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) + leak checks (A+..F) with copy-paste Nginx, Cloudflare Workers, Vercel & Next.js fixes.',
+  },
+  security_headers_batch: {
+    priceUsdc: '0.025',
+    priceUsd: 0.025,
+    description: 'CI/CD batch HTTP security headers grader auditing up to 20 public URLs in parallel against all 6 canonical SecurityHeaders.com headers + info-leak checks with configurable minGrade ciPassed pass/fail gate.',
+  },
   webin_ai_llm_failover_check: {
     priceUsdc: '0.01',
     priceUsd: 0.01,
@@ -139,10 +159,54 @@ export const MCPIZE_PAID_TOOLS = {
 };
 
 /**
- * Underlying 44 capability datasets mapped onto the 24 MCP tools.
+ * Underlying 48 capability datasets mapped onto the 28 MCP tools.
  * Used by `list_gateway_capabilities` and `webin_free_sample`.
  */
 export const CAPABILITY_CATALOG = {
+  sec_13f_qoq_diff: {
+    datasetSlug: 'sec-13f-qoq-diff',
+    mcpTool: 'sec_13f_qoq_diff',
+    category: 'intelligence',
+    edgeOnly: false,
+    latencyTier: 'live-api',
+    priceUsdc: '0.025',
+    priceUsd: 0.025,
+    description: MCPIZE_PAID_TOOLS.sec_13f_qoq_diff.description,
+    exampleInput: { cik: '0001067983', limit: 25 },
+  },
+  sec_form4_insider_buys: {
+    datasetSlug: 'sec-form4-insider-buys',
+    mcpTool: 'sec_form4_insider_buys',
+    category: 'intelligence',
+    edgeOnly: false,
+    latencyTier: 'live-api',
+    priceUsdc: '0.02',
+    priceUsd: 0.02,
+    description: MCPIZE_PAID_TOOLS.sec_form4_insider_buys.description,
+    exampleInput: { minUsd: 250000, limit: 15 },
+  },
+  security_headers_compat: {
+    datasetSlug: 'security-headers-compat',
+    mcpTool: 'security_headers_compat',
+    category: 'security',
+    edgeOnly: false,
+    latencyTier: 'live-http',
+    priceUsdc: '0.01',
+    priceUsd: 0.01,
+    description: MCPIZE_PAID_TOOLS.security_headers_compat.description,
+    exampleInput: { url: 'https://stripe.com' },
+  },
+  security_headers_batch: {
+    datasetSlug: 'security-headers-batch',
+    mcpTool: 'security_headers_batch',
+    category: 'security',
+    edgeOnly: false,
+    latencyTier: 'live-http',
+    priceUsdc: '0.025',
+    priceUsd: 0.025,
+    description: MCPIZE_PAID_TOOLS.security_headers_batch.description,
+    exampleInput: { urls: ['https://stripe.com', 'https://github.com'], minGrade: 'B' },
+  },
   ai_llm_failover_check: {
     datasetSlug: 'ai-llm-failover',
     mcpTool: 'webin_ai_llm_failover_check',
